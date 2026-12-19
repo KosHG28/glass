@@ -73,8 +73,10 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
 
 .search-stage {
   position: relative; z-index: 1; isolation: isolate;
-  --frame-width: 1.5px;
-  --frame-radius: 19.5px;
+  --frame-width: 2px;
+  --search-radius: 18px;
+  --search-border-width: 1px;
+  --frame-radius: calc(var(--search-radius) - var(--search-border-width) + var(--frame-width));
 }
 .ambient-glow,.glow-ring {
   position: absolute;
@@ -111,7 +113,8 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
 .search-stage:focus-within .ambient-glow { opacity: .29; }
 .searchbox {
   position: relative;
-  border-radius: calc(var(--frame-radius) - var(--frame-width));
+  border-width: var(--search-border-width);
+  border-radius: var(--search-radius);
   padding: 5px 20px;
   background: #fff;
   box-shadow: 0 12px 32px -8px rgba(0,0,0,.06);
