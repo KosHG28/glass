@@ -121,6 +121,26 @@ input {
 }
 input:focus { outline: none; }
 input::placeholder { color: var(--muted); font-weight: 400; }
+.quick-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px 12px;
+  margin: 15px 3px 0;
+  color: var(--muted);
+  font-size: .79rem;
+}
+.quick-search-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-search button {
+  min-height: 34px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255,255,255,.62);
+  color: var(--text);
+  cursor: pointer;
+}
+.quick-search button:hover { background: #fff; border-color: rgba(0,0,0,.15); }
 input::-webkit-search-cancel-button { appearance: none; }
 .controls {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;

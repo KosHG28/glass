@@ -246,7 +246,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
     <circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.6 15.6 4.2 4.2"></path>
    </svg>
-   <input id="query" type="search" aria-label="Поиск телефона или планшета" placeholder="Например, Samsung A22 или iPad A16" autocomplete="off" spellcheck="false" disabled>
+   <input id="query" type="search" aria-label="Поиск по модели или номеру устройства" placeholder="Поиск по модели или номеру" autocomplete="off" spellcheck="false" disabled>
    <button id="clear" class="clear" type="button" hidden aria-label="Очистить поиск" title="Очистить поиск">×</button>
   </div>
   <div class="controls" id="search-controls" hidden>
@@ -256,6 +256,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    </div>
   </div>
  </form>
+ </div>
+ <div class="quick-search" id="quick-search" role="group" aria-labelledby="quick-search-label" hidden>
+  <span id="quick-search-label">Быстрый поиск</span>
+  <div class="quick-search-options">
+   <button type="button">Samsung A22</button>
+   <button type="button">Redmi Note 13</button>
+   <button type="button">iPhone 17</button>
+   <button type="button">iPad A16</button>
+   <button type="button">MacBook Air M3</button>
+  </div>
  </div>
  <p id="load-status" class="load-status" role="status">Загружаем справочник…</p>
  <noscript><p class="notice">Для поиска разрешите JavaScript в браузере.</p></noscript>

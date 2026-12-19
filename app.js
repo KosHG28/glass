@@ -123,6 +123,7 @@ function buildLinks(codes) {
  return links;
 }
 const searchControls = byId('search-controls');
+const quickSearch = byId('quick-search');
 const clear = byId('clear');
 const choices = byId('choices');
 const variants = byId('choice');
@@ -245,6 +246,7 @@ function update() {
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
  const key = normalize(query.value);
+ if (quickSearch) quickSearch.hidden = demo || Boolean(key);
  current = [];
  highlighted = -1;
  choices.replaceChildren();
@@ -282,6 +284,13 @@ function update() {
  statuses.textContent = count + '. Уточните модель.';
 }
 query.addEventListener('input',update);
+quickSearch?.addEventListener('click', event => {
+ const button = event.target.closest('button');
+ if (!button) return;
+ query.value = button.textContent;
+ if (event.detail === 0) query.focus({ preventScroll: true });
+ update();
+});
 clear.addEventListener('click',() => {
  query.value = '';
  update();
@@ -305,9 +314,9 @@ query.addEventListener('keydown', event => {
 });
 loadStatus.hidden = true;
 query.disabled = false;
-query.value = 'Samsung A22';
+query.value = demo ? 'Samsung A22' : '';
 update();
-const example = exampleModels.find(model => model[1] === 'samsunga224g');
+const example = demo && exampleModels.find(model => model[1] === 'samsunga224g');
 if (example) choose(example);
 
 if ('serviceWorker' in navigator) {
