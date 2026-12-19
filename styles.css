@@ -114,6 +114,13 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   rx: calc(var(--frame-radius) - var(--frame-width) / 2);
   stroke-width: var(--frame-width);
 }
+.glow-ring .glow-halo {
+  stroke-width: 8px;
+  filter: blur(9px);
+  opacity: .26;
+  transition: opacity .25s ease;
+}
+.searchbox:focus-within .glow-halo { opacity: .43; }
 .searchbox:focus-within .glow-ring { opacity: 1; }
 
 .search-input { display: flex; align-items: center; gap: 13px; }
@@ -207,7 +214,7 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: #111; }
   .supplier-origin,.links { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ambient-glow,.glow-ring { transition: none; }
+  .ambient-glow,.glow-ring,.glow-halo { transition: none; }
   .links a { transition: none; }
 }
 
