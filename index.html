@@ -457,7 +457,7 @@ th,td { padding-block: 6px; }
  <div class="wrap brand">
   <h1>Подбор защитного стекла</h1>
   <div class="header-controls">
-   <p class="metric" id="database-count">Офлайн · 2 533 моделей</p>
+   <p class="metric" id="database-count"></p>
    <button id="motion-toggle" class="motion-toggle" type="button" hidden>Включить анимацию</button>
   </div>
  </div>
@@ -524,7 +524,19 @@ reducedMotion.addEventListener('change', () => {
  syncMotionToggle();
 });
 syncMotionToggle();
-if (demo) byId('database-count').textContent = 'Демо · Samsung A22';
+const databaseCount = byId('database-count');
+if (demo) {
+ databaseCount.textContent = 'Демо · Samsung A22';
+} else {
+ const pairs = new Set();
+ for (const [name,,,replacements] of models) {
+  for (const [other] of replacements) {
+   if (name !== other) pairs.add(JSON.stringify([name, other].sort()));
+  }
+ }
+ databaseCount.textContent = countLabel(models.length, ['модель', 'модели', 'моделей'])
+  + ' · ' + countLabel(pairs.size, ['совместимость', 'совместимости', 'совместимостей']);
+}
 const resultNote = byId('result-note');
 function supplierRow([code,,note]) {
  const row = document.createElement('tr');
@@ -614,7 +626,7 @@ function normalize(input) {
 }
 function countLabel(value, words) {
  const last = value % 10, tens = value % 100;
- return value + ' ' + words[last === 1 && tens !== 11 ? 0 : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? 1 : 2];
+ return value.toLocaleString('ru-RU') + ' ' + words[last === 1 && tens !== 11 ? 0 : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? 1 : 2];
 }
 function label(text, className = '') {
  const node = document.createElement('td');
