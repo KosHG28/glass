@@ -31,10 +31,6 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-@keyframes rotate-search-frame {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
-}
 :root {
   color-scheme: light;
   --text: #111111;
@@ -73,35 +69,15 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
 
 .search-stage {
   position: relative; z-index: 1; isolation: isolate;
-  --frame-width: 2px;
+  --frame-width: 2.5px;
+  --frame-outset: 2px;
   --search-radius: 18px;
   --search-border-width: 1px;
-  --frame-radius: calc(var(--search-radius) - var(--search-border-width) + var(--frame-width));
-}
-.ambient-glow,.glow-ring {
-  position: absolute;
-  pointer-events: none;
-  overflow: hidden;
-  container-type: size;
-}
-.glow-ring::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  top: 50%;
-  left: 50%;
-  width: 200%;
-  /* Keep the same square coverage when the suggestion list makes the box tall. */
-  min-width: 200cqh;
-  aspect-ratio: 1 / 1;
-  background: conic-gradient(
-    #ffbe98 0deg, #f6c6ea 90deg, #a5c8ff 180deg,
-    #c4b5fd 270deg, #ffbe98 360deg
-  );
-  transform: translate(-50%, -50%) rotate(0deg);
-  animation: rotate-search-frame 12s linear infinite;
+  --frame-radius: calc(var(--search-radius) - var(--search-border-width) + var(--frame-outset));
 }
 .ambient-glow {
+  position: absolute;
+  pointer-events: none;
   z-index: -1;
   inset: -4px 1px;
   border-radius: var(--frame-radius);
@@ -120,13 +96,23 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   box-shadow: 0 12px 32px -8px rgba(0,0,0,.06);
 }
 .glow-ring {
-  inset: calc(-1 * var(--frame-width));
-  border-radius: var(--frame-radius);
-  padding: var(--frame-width);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  opacity: .75;
+  position: absolute;
+  pointer-events: none;
+  top: calc(-1 * var(--frame-outset));
+  left: calc(-1 * var(--frame-outset));
+  width: calc(100% + 2 * var(--frame-outset));
+  height: calc(100% + 2 * var(--frame-outset));
+  overflow: visible;
+  opacity: .8;
   transition: opacity .25s ease;
+}
+.glow-ring rect {
+  x: calc(var(--frame-width) / 2);
+  y: calc(var(--frame-width) / 2);
+  width: calc(100% - var(--frame-width));
+  height: calc(100% - var(--frame-width));
+  rx: calc(var(--frame-radius) - var(--frame-width) / 2);
+  stroke-width: var(--frame-width);
 }
 .searchbox:focus-within .glow-ring { opacity: 1; }
 
@@ -221,9 +207,6 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: #111; }
   .supplier-origin,.links { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html:not(.play-glow) .glow-ring::before {
-    animation: none;
-  }
   .ambient-glow,.glow-ring { transition: none; }
   .links a { transition: none; }
 }

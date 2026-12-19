@@ -20,9 +20,23 @@ const query = byId('query');
 const rootElement = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const motionToggle = byId('motion-toggle');
+const glowRing = document.querySelector('.glow-ring');
+const glowAnimation = glowRing.querySelector('animateTransform');
+let glowStarted = false;
 function syncMotionToggle() {
+ const override = rootElement.classList.contains('play-glow');
  motionToggle.hidden = !reducedMotion.matches;
- motionToggle.textContent = rootElement.classList.contains('play-glow') ? 'Выключить анимацию' : 'Включить анимацию';
+ motionToggle.textContent = override ? 'Выключить анимацию' : 'Включить анимацию';
+ if (!glowAnimation) return;
+ if (reducedMotion.matches && !override) {
+  glowRing.pauseAnimations();
+  return;
+ }
+ glowRing.unpauseAnimations();
+ if (!glowStarted) {
+  glowAnimation.beginElement();
+  glowStarted = true;
+ }
 }
 motionToggle.addEventListener('click', () => {
  rootElement.classList.toggle('play-glow');

@@ -215,7 +215,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="search-stage">
  <span class="ambient-glow" aria-hidden="true"></span>
  <form class="searchbox" role="search">
-  <span class="glow-ring" aria-hidden="true"></span>
+  <svg class="glow-ring" aria-hidden="true" focusable="false">
+   <defs>
+    <linearGradient id="search-outline" x1="0%" y1="0%" x2="100%" y2="100%">
+     <stop offset="0%" stop-color="#96b8ff"/>
+     <stop offset="34%" stop-color="#b8a5f8"/>
+     <stop offset="64%" stop-color="#efa8d2"/>
+     <stop offset="100%" stop-color="#ffab87"/>
+     <animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5"
+      begin="indefinite" dur="12s" repeatCount="indefinite"/>
+    </linearGradient>
+   </defs>
+   <rect fill="none" stroke="url(#search-outline)"/>
+  </svg>
   <div class="search-input">
    <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
     <circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.6 15.6 4.2 4.2"></path>
