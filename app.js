@@ -56,11 +56,8 @@ function supplierRow([code,,note]) {
  badge.className = 'supplier-code';
  badge.textContent = code;
  codeCell.append(badge);
- const kind = label('', 'kind');
- const tag = document.createElement('span');
- tag.textContent = note || 'Стекло поставщика';
- kind.append(tag);
- row.append(codeCell, kind, label('Таблица поставщика','supplier-origin'));
+ appendMatchNote(codeCell, note);
+ row.append(codeCell, label('Таблица поставщика','supplier-origin'));
  return row;
 }
 function productLink(code,labelText) {
@@ -143,6 +140,13 @@ function label(text, className = '') {
  node.className = className;
  return node;
 }
+function appendMatchNote(cell, text) {
+ if (!text) return;
+ const note = document.createElement('span');
+ note.className = 'match-note';
+ note.textContent = text;
+ cell.append(' ', note);
+}
 function displayModel(model) {
  const [name,id,,replacements] = model;
  const supplier = offlineData.supplier[id] || [];
@@ -160,13 +164,9 @@ function displayModel(model) {
   const row = document.createElement('tr');
   const cell = document.createElement('td');
   cell.append(buildLinks(codes));
-  const tags = label('', 'kind');
-  for (const type of kind.split(' / ').filter(Boolean)) {
-   const tag = document.createElement('span');
-   tag.textContent = type;
-   tags.append(tag);
-  }
-  row.append(label(phone,'model'), tags, cell);
+  const modelCell = label(phone, 'model');
+  if (kind.split(' / ').includes('Сверить вырезы')) appendMatchNote(modelCell, 'Сверить вырезы');
+  row.append(modelCell, cell);
   content.append(row);
  }
  byId('rows').replaceChildren(content);
