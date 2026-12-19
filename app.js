@@ -1,0 +1,284 @@
+'use strict';
+const loadStatus = document.getElementById('load-status');
+let offlineData;
+try {
+ const response = await fetch(new URL('./compatibility.json', import.meta.url));
+ if (!response.ok) throw new Error('HTTP ' + response.status);
+ offlineData = await response.json();
+} catch (error) {
+ loadStatus.textContent = 'Не удалось загрузить базу. Обновите страницу, чтобы повторить.';
+ console.error('Ошибка загрузки справочника', error);
+ throw error;
+}
+// In demo mode only the two example devices can be searched. Results and links are sample data.
+const exampleModels = offlineData.models.filter(model => /^samsunga22[45]g$/.test(model[1]));
+const demo = location.hash === '#demo';
+const models = demo ? exampleModels : offlineData.models;
+const sources = offlineData.sources;
+const byId = id => document.getElementById(id);
+const query = byId('query');
+const rootElement = document.documentElement;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionToggle = byId('motion-toggle');
+function syncMotionToggle() {
+ motionToggle.hidden = !reducedMotion.matches;
+ motionToggle.textContent = rootElement.classList.contains('play-glow') ? 'Выключить анимацию' : 'Включить анимацию';
+}
+motionToggle.addEventListener('click', () => {
+ rootElement.classList.toggle('play-glow');
+ syncMotionToggle();
+});
+reducedMotion.addEventListener('change', () => {
+ rootElement.classList.remove('play-glow');
+ syncMotionToggle();
+});
+syncMotionToggle();
+const databaseCount = byId('database-count');
+if (demo) {
+ databaseCount.textContent = 'Демо · Samsung A22';
+} else {
+ const pairs = new Set();
+ for (const [name,,,replacements] of models) {
+  for (const [other] of replacements) {
+   if (name !== other) pairs.add(JSON.stringify([name, other].sort()));
+  }
+ }
+ databaseCount.textContent = countLabel(models.length, ['модель', 'модели', 'моделей'])
+  + ' · ' + countLabel(pairs.size, ['совместимость', 'совместимости', 'совместимостей']);
+}
+const resultNote = byId('result-note');
+function supplierRow([code,,note]) {
+ const row = document.createElement('tr');
+ row.className = 'supplier-row';
+ if (note) row.dataset.tentative = 'true';
+ const codeCell = label('', 'model');
+ const badge = document.createElement('strong');
+ badge.className = 'supplier-code';
+ badge.textContent = code;
+ codeCell.append(badge);
+ const kind = label('', 'kind');
+ const tag = document.createElement('span');
+ tag.textContent = note || 'Стекло поставщика';
+ kind.append(tag);
+ row.append(codeCell, kind, label('Таблица поставщика','supplier-origin'));
+ return row;
+}
+function productLink(code,labelText) {
+ const [supplier, description, url] = sources[code];
+ const link = document.createElement('a');
+ link.href = url;
+ link.target = '_blank';
+ link.rel = 'noopener noreferrer';
+ link.title = supplier + ' · ' + description;
+ link.setAttribute('aria-label', [labelText,description].join(', '));
+ link.textContent = labelText + ' ↗';
+ return link;
+}
+function detailsBlock(title) {
+ const details = document.createElement('details');
+ const summary = document.createElement('summary');
+ summary.textContent = title;
+ const body = document.createElement('div');
+ body.className = 'source-expanded';
+ details.append(summary,body);
+ return [details,body];
+}
+function sourceGroup(name,codes) {
+ if (codes.length === 1) return productLink(codes[0],name);
+ const [details,body] = detailsBlock(name + ' ×' + codes.length);
+ codes.forEach((code,index) => body.append(productLink(code,name + ' ' + (index + 1))));
+ return details;
+}
+function buildLinks(codes) {
+ const suppliers = new Map();
+ for (const code of codes) {
+  const [name] = sources[code];
+  if (!suppliers.has(name)) suppliers.set(name,[]);
+  suppliers.get(name).push(code);
+ }
+ const links = document.createElement('div');
+ links.className = 'links';
+ const groups = [...suppliers];
+ if (groups.length <= 3 && groups.every(([,codes]) => codes.length === 1)) {
+  groups.forEach(([name,group])=>links.append(sourceGroup(name,group)));
+ } else {
+  groups.slice(0,2).forEach(([name,group])=>links.append(sourceGroup(name,group)));
+  if (groups.length > 2) {
+   const [details,body] = detailsBlock('Ещё ' + (groups.length-2));
+   groups.slice(2).forEach(([name,group])=>body.append(sourceGroup(name,group)));
+   links.append(details);
+  }
+ }
+ return links;
+}
+const searchControls = byId('search-controls');
+const clear = byId('clear');
+const choices = byId('choices');
+const variants = byId('choice');
+const results = byId('results');
+const empty = byId('empty');
+const statuses = byId('status');
+const rewrites = Object.entries({
+ 'айпад':'ipad','айпэд':'ipad','эпл':'apple','леново':'lenovo','таб':'tab','самсунг':'samsung','галакси':'galaxy','редми':'redmi','сяоми':'xiaomi','ксиаоми':'xiaomi','поко':'poco',
+ 'реалми':'realme','рилми':'realme','хонор':'honor','онор':'honor','хуавей':'huawei','хуавэй':'huawei',
+ 'инфиникс':'infinix','текно':'tecno','техно':'tecno','спарк':'spark','хот':'hot','смарт':'smart','виво':'vivo',
+ 'оппо':'oppo','гугл':'google','пиксель':'pixel','ванплас':'oneplus','ноте':'note','нот':'note','про':'pro',
+ 'плюс':'+','ультра':'ultra','лайт':'lite','нова':'nova','ми':'mi'
+});
+const similar = {'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','г':'g'};
+function normalize(input) {
+ let key = input.toLowerCase().trim().replaceAll('″','').replaceAll('\"','').replace(/[\s().,\-/]/g, '');
+ for (const [from,to] of rewrites) key = key.replaceAll(from,to);
+ return key.replace(/[авекмнорстухг]/g, letter => similar[letter]).replaceAll('galaxy','')
+   .replaceAll('plus','+').replace(/^xiaomi(redmi|poco)/,'$1').replace(/^motorolamoto/,'motorola')
+   .replace(/^xiaomimi/,'xiaomi');
+}
+function countLabel(value, words) {
+ const last = value % 10, tens = value % 100;
+ return value.toLocaleString('ru-RU') + ' ' + words[last === 1 && tens !== 11 ? 0 : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? 1 : 2];
+}
+function label(text, className = '') {
+ const node = document.createElement('td');
+ node.textContent = text;
+ node.className = className;
+ return node;
+}
+function displayModel(model) {
+ const [name,id,,replacements] = model;
+ const supplier = offlineData.supplier[id] || [];
+ const total = replacements.length + supplier.length;
+ variants.hidden = empty.hidden = true;
+ searchControls.hidden = true;
+ results.hidden = resultNote.hidden = total === 0;
+ byId('result-title').textContent = name;
+ const count = countLabel(total, ['вариант', 'варианта', 'вариантов']);
+ byId('result-count').textContent = count;
+ statuses.textContent = name + '. ' + count;
+ const content = document.createDocumentFragment();
+ supplier.forEach(entry => content.append(supplierRow(entry)));
+ for (const [phone, kind, codes] of replacements) {
+  const row = document.createElement('tr');
+  const cell = document.createElement('td');
+  cell.append(buildLinks(codes));
+  const tags = label('', 'kind');
+  for (const type of kind.split(' / ').filter(Boolean)) {
+   const tag = document.createElement('span');
+   tag.textContent = type;
+   tags.append(tag);
+  }
+  row.append(label(phone,'model'), tags, cell);
+  content.append(row);
+ }
+ byId('rows').replaceChildren(content);
+}
+let current = [];
+let highlighted = -1;
+function showChoices(possible, selected = null) {
+ choices.replaceChildren();
+ current = possible.slice(0,18);
+ for (const model of current) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'candidate';
+  button.textContent = model[0];
+  button.setAttribute('aria-pressed',String(model === selected));
+  button.addEventListener('click', () => choose(model));
+  choices.append(button);
+ }
+ byId('choice-count').textContent = possible.length > current.length
+   ? 'Первые 18 из ' + possible.length : '';
+ variants.hidden = searchControls.hidden = false;
+}
+function choose(model) {
+ const available = current;
+ highlighted = -1;
+ clear.disabled = false;
+ displayModel(model);
+ if (available.length > 1) showChoices(available, model);
+ else query.value = model[0];
+}
+function modelFamily([name, id, aliases]) {
+ if (name.startsWith('Apple iPad')) return normalize(name.replace(/\s+\([^)]*\)$/, ''));
+ const withoutSize = normalize(name.replace(/\s+\d+(?:\.\d+)?$/, ''));
+ const familyId = aliases.includes(withoutSize) ? withoutSize : id;
+ return familyId.replace(/(\d)[a-z]?(?:pro(?:max|mini)?|ultra|plus|max|mini|lite|premium|youth|explorer|turbo|vip|power|edge|play|fold|fe|se)?\+?(?:[45]g)?(?:global|eu|china|india)?$/, '$1');
+}
+function familyChoices(model) {
+ const id = model[1];
+ const family = modelFamily(model);
+ const radioFamily = id.replace(/(?:4g|5g)(global|eu|china|india)?$/, '');
+ const hasRadioFamily = radioFamily !== id && model[2].includes(radioFamily);
+ return models.filter(candidate =>
+  modelFamily(candidate) === family || (hasRadioFamily && candidate[2].includes(radioFamily)));
+}
+function displayMatch(model) {
+ displayModel(model);
+ const related = familyChoices(model);
+ if (related.length > 1) showChoices(related, model);
+}
+function update() {
+ clear.hidden = query.value.length === 0;
+ searchControls.hidden = true;
+ const key = normalize(query.value);
+ current = [];
+ highlighted = -1;
+ choices.replaceChildren();
+ results.hidden = resultNote.hidden = variants.hidden = empty.hidden = true;
+ statuses.textContent = '';
+ if (!key) return;
+ const fullMatch = models.find(model => model[1] === key);
+ if (fullMatch) return displayMatch(fullMatch);
+ const exactAliases = [];
+ const partialAliases = [];
+ for (const model of models) {
+  const aliases = model[2];
+  if (aliases.includes(key)) exactAliases.push(model);
+  else if (aliases.some(alias => alias.includes(key))) partialAliases.push(model);
+ }
+ let possible = exactAliases.length && !/^\d/.test(key)
+  ? exactAliases
+  : [...exactAliases, ...partialAliases];
+ if (possible.length === 1) return displayMatch(possible[0]);
+ if (possible === exactAliases && exactAliases.length > 1) {
+  const family = modelFamily(exactAliases[0]);
+  if (exactAliases.every(model => modelFamily(model) === family)) {
+   possible = familyChoices(exactAliases[0]);
+  }
+ }
+ if (!possible.length) {
+  empty.hidden = false;
+  statuses.textContent = 'Модель не найдена';
+  return;
+ }
+ showChoices(possible);
+ const count = countLabel(possible.length,['совпадение','совпадения','совпадений']);
+ statuses.textContent = count + '. Уточните модель.';
+}
+query.addEventListener('input',update);
+clear.addEventListener('click',() => {
+ query.value = '';
+ update();
+ query.focus();
+});
+document.querySelector('form').addEventListener('submit', event => {
+ event.preventDefault();
+ if (highlighted >= 0) choose(current[highlighted]);
+});
+query.addEventListener('keydown', event => {
+ if (event.key === 'Escape') {
+  event.preventDefault();
+  query.value = '';
+  update();
+ }
+ if (!current.length || !['ArrowDown','ArrowUp'].includes(event.key)) return;
+ event.preventDefault();
+ highlighted = highlighted < 0 && event.key === 'ArrowUp' ? current.length - 1
+   : (highlighted + (event.key === 'ArrowDown' ? 1 : -1) + current.length) % current.length;
+ for (const [index, button] of [...choices.children].entries()) button.classList.toggle('active',index === highlighted);
+});
+loadStatus.hidden = true;
+query.disabled = false;
+query.value = 'Samsung A22';
+update();
+const example = exampleModels.find(model => model[1] === 'samsunga224g');
+if (example) choose(example);
