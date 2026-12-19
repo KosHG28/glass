@@ -116,7 +116,7 @@ const results = byId('results');
 const empty = byId('empty');
 const statuses = byId('status');
 const rewrites = Object.entries({
- 'айпад':'ipad','айпэд':'ipad','эпл':'apple','леново':'lenovo','таб':'tab','самсунг':'samsung','галакси':'galaxy','редми':'redmi','сяоми':'xiaomi','ксиаоми':'xiaomi','поко':'poco',
+ 'айфон':'iphone','айпад':'ipad','айпэд':'ipad','макбук':'macbook','эйр':'air','эпл':'apple','леново':'lenovo','таб':'tab','самсунг':'samsung','галакси':'galaxy','редми':'redmi','сяоми':'xiaomi','ксиаоми':'xiaomi','поко':'poco',
  'реалми':'realme','рилми':'realme','хонор':'honor','онор':'honor','хуавей':'huawei','хуавэй':'huawei',
  'инфиникс':'infinix','текно':'tecno','техно':'tecno','спарк':'spark','хот':'hot','смарт':'smart','виво':'vivo',
  'оппо':'oppo','гугл':'google','пиксель':'pixel','ванплас':'oneplus','ноте':'note','нот':'note','про':'pro',
@@ -151,9 +151,18 @@ function displayModel(model) {
  const [name,id,,replacements] = model;
  const supplier = offlineData.supplier[id] || [];
  const total = replacements.length + supplier.length;
- variants.hidden = empty.hidden = true;
+ const isMacBook = name.startsWith('MacBook');
+ variants.hidden = true;
  searchControls.hidden = true;
  results.hidden = resultNote.hidden = total === 0;
+ empty.hidden = total !== 0;
+ if (total === 0) {
+  byId('empty-title').textContent = name;
+  empty.querySelector('.notice').textContent = 'Подтверждённых замен от других моделей пока нет.';
+ }
+ resultNote.textContent = isMacBook
+  ? 'Сверьте диагональ, поколение и артикул аксессуара. Перед закрытием крышки проверьте инструкцию производителя.'
+  : 'Перед наклейкой примерьте стекло с подложкой. Сверьте вырезы, края и рамку. Ссылки на карточки открываются при наличии интернета.';
  byId('result-title').textContent = name;
  const count = countLabel(total, ['вариант', 'варианта', 'вариантов']);
  byId('result-count').textContent = count;
@@ -165,7 +174,9 @@ function displayModel(model) {
   const cell = document.createElement('td');
   cell.append(buildLinks(codes));
   const modelCell = label(phone, 'model');
-  if (kind.split(' / ').includes('Сверить вырезы')) appendMatchNote(modelCell, 'Сверить вырезы');
+  const kinds = kind.split(' / ');
+  if (isMacBook) appendMatchNote(modelCell, kinds.join(' · '));
+  else if (kinds.includes('Сверить вырезы')) appendMatchNote(modelCell, 'Сверить вырезы');
   row.append(modelCell, cell);
   content.append(row);
  }
@@ -198,7 +209,7 @@ function choose(model) {
  else query.value = model[0];
 }
 function modelFamily([name, id, aliases]) {
- if (name.startsWith('Apple iPad')) return normalize(name.replace(/\s+\([^)]*\)$/, ''));
+ if (/^(Apple iPad|MacBook)\b/.test(name)) return normalize(name.replace(/\s+\([^)]*\)$/, ''));
  const withoutSize = normalize(name.replace(/\s+\d+(?:\.\d+)?$/, ''));
  const familyId = aliases.includes(withoutSize) ? withoutSize : id;
  return familyId.replace(/(\d)[a-z]?(?:pro(?:max|mini)?|ultra|plus|max|mini|lite|premium|youth|explorer|turbo|vip|power|edge|play|fold|fe|se)?\+?(?:[45]g)?(?:global|eu|china|india)?$/, '$1');
@@ -247,6 +258,8 @@ function update() {
  }
  if (!possible.length) {
   empty.hidden = false;
+  byId('empty-title').textContent = 'Модель не найдена';
+  empty.querySelector('.notice').textContent = 'Проверьте написание или введите более короткое название.';
   statuses.textContent = 'Модель не найдена';
   return;
  }
