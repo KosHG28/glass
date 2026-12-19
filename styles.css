@@ -75,18 +75,6 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   --search-border-width: 1px;
   --frame-radius: calc(var(--search-radius) - var(--search-border-width) + var(--frame-outset));
 }
-.ambient-glow {
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-  inset: -4px 1px;
-  border-radius: var(--frame-radius);
-  background: linear-gradient(105deg, #ffbe98, #f6c6ea 45%, #a5c8ff 78%, #c4b5fd);
-  filter: blur(30px);
-  opacity: .18;
-  transition: opacity .3s ease;
-}
-.search-stage:focus-within .ambient-glow { opacity: .29; }
 .searchbox {
   position: relative;
   border-width: var(--search-border-width);
@@ -106,7 +94,7 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   opacity: .8;
   transition: opacity .25s ease;
 }
-.glow-ring rect {
+.glow-ring :is(.glow-outline,.glow-halo,.glow-cutout) {
   x: calc(var(--frame-width) / 2);
   y: calc(var(--frame-width) / 2);
   width: calc(100% - var(--frame-width));
@@ -115,12 +103,12 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   stroke-width: var(--frame-width);
 }
 .glow-ring .glow-halo {
-  stroke-width: 8px;
-  filter: blur(9px);
-  opacity: .26;
+  stroke-width: 12px;
+  filter: blur(8px);
+  opacity: .37;
   transition: opacity .25s ease;
 }
-.searchbox:focus-within .glow-halo { opacity: .43; }
+.searchbox:focus-within .glow-halo { opacity: .58; }
 .searchbox:focus-within .glow-ring { opacity: 1; }
 
 .search-input { display: flex; align-items: center; gap: 13px; }
@@ -214,7 +202,7 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: #111; }
   .supplier-origin,.links { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ambient-glow,.glow-ring,.glow-halo { transition: none; }
+  .glow-ring,.glow-halo { transition: none; }
   .links a { transition: none; }
 }
 

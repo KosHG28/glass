@@ -213,7 +213,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </header>
 <main class="wrap">
  <div class="search-stage">
- <span class="ambient-glow" aria-hidden="true"></span>
  <form class="searchbox" role="search">
   <svg class="glow-ring" aria-hidden="true" focusable="false">
    <defs>
@@ -225,8 +224,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5"
       begin="indefinite" dur="12s" repeatCount="indefinite"/>
     </linearGradient>
+    <linearGradient id="search-halo-intensity">
+     <stop offset="0%" stop-color="#fff"/>
+     <stop offset="17%" stop-color="#fff"/>
+     <stop offset="39%" stop-color="#000"/>
+     <stop offset="61%" stop-color="#000"/>
+     <stop offset="83%" stop-color="#fff"/>
+     <stop offset="100%" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="search-halo-mask" maskUnits="userSpaceOnUse" x="-20%" y="-50%" width="140%" height="200%">
+     <rect x="-20%" y="-50%" width="140%" height="200%" fill="url(#search-halo-intensity)"/>
+     <rect class="glow-cutout" fill="#000"/>
+    </mask>
    </defs>
-   <rect class="glow-halo" fill="none" stroke="url(#search-outline)"/>
+   <g mask="url(#search-halo-mask)">
+    <rect class="glow-halo" fill="none" stroke="url(#search-outline)"/>
+   </g>
    <rect class="glow-outline" fill="none" stroke="url(#search-outline)"/>
   </svg>
   <div class="search-input">
