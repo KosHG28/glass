@@ -282,3 +282,9 @@ query.value = 'Samsung A22';
 update();
 const example = exampleModels.find(model => model[1] === 'samsunga224g');
 if (example) choose(example);
+
+if ('serviceWorker' in navigator) {
+ navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
+  console.warn('Офлайн-режим недоступен', error);
+ });
+}
