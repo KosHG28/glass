@@ -251,6 +251,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   <div class="controls" id="search-controls" hidden>
    <div id="choice" role="group" aria-label="Версии устройства" hidden>
+    <span class="version-slider" id="version-slider" aria-hidden="true" hidden></span>
     <div class="candidates" id="choices"></div>
     <p class="choice-count" id="choice-count"></p>
    </div>
@@ -278,7 +279,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </section>
  <p id="result-note" hidden>Перед наклейкой примерьте стекло с подложкой. Сверьте вырезы, края и рамку. Ссылки на карточки открываются при наличии интернета.</p>
  <section class="panel" id="empty" aria-labelledby="empty-title" hidden>
-  <div class="panel-head"><h2 id="empty-title">Модель не найдена</h2></div>
+  <div class="panel-head">
+   <div class="empty-heading">
+    <svg id="empty-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="1.5" stroke-linecap="round" aria-hidden="true" hidden>
+     <circle cx="10.5" cy="10.5" r="6.25"/><path d="m15 15 4 4m-10.5-8.5h4"/>
+    </svg>
+    <h2 id="empty-title">Модель не найдена</h2>
+   </div>
+  </div>
   <p class="notice">Проверьте написание или введите более короткое название.</p>
  <div class="quick-search-options typo-options" id="search-typos" hidden></div>
  </section>

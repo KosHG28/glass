@@ -207,8 +207,10 @@ proposal?.addEventListener('submit', event => {
 const clear = byId('clear');
 const choices = byId('choices');
 const variants = byId('choice');
+const versionSlider = byId('version-slider');
 const results = byId('results');
 const empty = byId('empty');
+const emptyIcon = byId('empty-search-icon');
 const statuses = byId('status');
 const rewrites = Object.entries({
  'айфон':'iphone','айпад':'ipad','айпэд':'ipad','макбук':'macbook','эйр':'air','эпл':'apple','леново':'lenovo','таб':'tab','самсунг':'samsung','галакси':'galaxy','редми':'redmi','сяоми':'xiaomi','ксиаоми':'xiaomi','поко':'poco',
@@ -303,6 +305,7 @@ function displayModel(model) {
  results.hidden = resultNote.hidden = total === 0;
  empty.hidden = total !== 0;
  if (total === 0) {
+  if (emptyIcon) emptyIcon.hidden = true;
   byId('empty-title').textContent = name;
   empty.querySelector('.notice').textContent = 'Подтверждённых замен от других моделей пока нет.';
   showStartActions(name);
@@ -327,25 +330,82 @@ function displayModel(model) {
   row.append(modelCell, cell);
   content.append(row);
  }
+ [...content.children].slice(0,9).forEach((row,index) => {
+  row.classList.add('result-enter');
+  row.style.setProperty('--row-delay', `${index * 27}ms`);
+ });
  byId('rows').replaceChildren(content);
 }
 let current = [];
 let highlighted = -1;
-function showChoices(possible, selected = null) {
- choices.replaceChildren();
- current = possible.slice(0,18);
- for (const model of current) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'candidate';
-  button.textContent = model[0];
-  button.setAttribute('aria-pressed',String(model === selected));
-  button.addEventListener('click', () => choose(model));
-  choices.append(button);
+function alignVersionSlider() {
+ if (!versionSlider) return;
+ const active = variants.hidden ? null : choices.querySelector('[aria-pressed="true"]');
+ if (!active) {
+  versionSlider.hidden = true;
+  variants.classList.remove('has-slider');
+  return;
  }
+ versionSlider.classList.toggle('can-slide', !versionSlider.hidden);
+ versionSlider.style.setProperty('--slider-x', `${active.offsetLeft}px`);
+ versionSlider.style.setProperty('--slider-y', `${active.offsetTop}px`);
+ versionSlider.style.setProperty('--slider-width', `${active.offsetWidth}px`);
+ versionSlider.style.setProperty('--slider-height', `${active.offsetHeight}px`);
+ versionSlider.hidden = false;
+ variants.classList.add('has-slider');
+}
+new ResizeObserver(alignVersionSlider).observe(choices);
+function highlightMatch(button, name, key) {
+ const tokens = name.split(/(\s+)/).map(text => ({text, match: normalize(text)}));
+ const start = tokens.map(token => token.match).join('').indexOf(key);
+ if (!key || start < 0) {
+  button.textContent = name;
+  return;
+ }
+ let cursor = 0;
+ for (const {text, match} of tokens) {
+  const first = Math.max(0, start - cursor);
+  const last = Math.min(match.length, start + key.length - cursor);
+  cursor += match.length;
+  if (first >= last) {
+   button.append(text);
+   continue;
+  }
+  const emphasis = document.createElement('strong');
+  if (match.length === text.length) {
+   emphasis.textContent = text.slice(first, last);
+   button.append(text.slice(0, first), emphasis, text.slice(last));
+  } else {
+   emphasis.textContent = text;
+   button.append(emphasis);
+  }
+ }
+}
+function showChoices(possible, selected = null, animate = false) {
+ const next = possible.slice(0,18);
+ const sameList = next.length === current.length && next.every((model,index) => model === current[index]);
+ current = next;
+ if (!sameList) {
+  choices.replaceChildren();
+  const key = normalize(query.value);
+  for (const model of current) {
+   const button = document.createElement('button');
+   button.type = 'button';
+   button.className = 'candidate';
+   highlightMatch(button, model[0], key);
+   button.addEventListener('click', () => choose(model));
+   choices.append(button);
+  }
+ }
+ [...choices.children].forEach((button,index) => {
+  button.setAttribute('aria-pressed',String(current[index] === selected));
+  button.classList.remove('active');
+ });
  byId('choice-count').textContent = possible.length > current.length
    ? 'Первые 18 из ' + possible.length : '';
  variants.hidden = searchControls.hidden = false;
+ searchControls.classList.toggle('suggestions-enter', animate);
+ alignVersionSlider();
 }
 function choose(model) {
  const available = current;
@@ -370,12 +430,13 @@ function familyChoices(model) {
  return models.filter(candidate =>
   modelFamily(candidate) === family || (hasRadioFamily && candidate[2].includes(radioFamily)));
 }
-function displayMatch(model) {
+function displayMatch(model, animate) {
  displayModel(model);
  const related = familyChoices(model);
- if (related.length > 1) showChoices(related, model);
+ if (related.length > 1) showChoices(related, model, animate);
 }
 function update() {
+ const animateSuggestions = searchControls.hidden;
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
  const key = normalize(query.value);
@@ -392,10 +453,11 @@ function update() {
  highlighted = -1;
  choices.replaceChildren();
  results.hidden = resultNote.hidden = variants.hidden = empty.hidden = true;
+ alignVersionSlider();
  statuses.textContent = '';
  if (!key) return showStartActions('', true);
  const fullMatch = models.find(model => model[1] === key);
- if (fullMatch) return displayMatch(fullMatch);
+ if (fullMatch) return displayMatch(fullMatch, animateSuggestions);
  const exactAliases = [];
  const partialAliases = [];
  for (const model of models) {
@@ -406,7 +468,7 @@ function update() {
  let possible = exactAliases.length && !/^\d/.test(key)
   ? exactAliases
   : [...exactAliases, ...partialAliases];
- if (possible.length === 1) return displayMatch(possible[0]);
+ if (possible.length === 1) return displayMatch(possible[0], animateSuggestions);
  if (possible === exactAliases && exactAliases.length > 1) {
   const family = modelFamily(exactAliases[0]);
   if (exactAliases.every(model => modelFamily(model) === family)) {
@@ -415,6 +477,7 @@ function update() {
  }
  if (!possible.length) {
   empty.hidden = false;
+  if (emptyIcon) emptyIcon.hidden = false;
   byId('empty-title').textContent = 'Модель не найдена';
   empty.querySelector('.notice').textContent = 'Проверьте написание или введите более короткое название.';
   offerCorrections(key);
@@ -422,7 +485,7 @@ function update() {
   showStartActions(query.value.trim().slice(0,100));
   return;
  }
- showChoices(possible);
+ showChoices(possible, null, animateSuggestions);
  const count = countLabel(possible.length,['совпадение','совпадения','совпадений']);
  statuses.textContent = count + '. Уточните модель.';
 }
@@ -438,6 +501,12 @@ clear.addEventListener('click',() => {
  query.value = '';
  update();
  query.focus();
+ if (!reducedMotion.matches) {
+  glowRing.animate(
+   [{ filter: 'none' }, { filter: 'saturate(1.35) brightness(1.06)', offset: .35 }, { filter: 'none' }],
+   { duration: 260, easing: 'ease-out' }
+  );
+ }
 });
 query.form.addEventListener('submit', event => {
  event.preventDefault();
@@ -464,6 +533,24 @@ renderLatestPairs();
 update();
 const example = demo && exampleModels.find(model => model[1] === 'samsunga224g');
 if (example) choose(example);
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+let parallaxFrame = 0;
+let pointerX = 0, pointerY = 0;
+function moveBackground(x, y) {
+ pointerX = x;
+ pointerY = y;
+ if (parallaxFrame) return;
+ parallaxFrame = requestAnimationFrame(() => {
+  rootElement.style.setProperty('--pointer-x', `${pointerX}px`);
+  rootElement.style.setProperty('--pointer-y', `${pointerY}px`);
+  parallaxFrame = 0;
+ });
+}
+window.addEventListener('pointermove', event => {
+ if (reducedMotion.matches || !finePointer.matches || event.pointerType !== 'mouse') return;
+ moveBackground((event.clientX / innerWidth - .5) * 14, (event.clientY / innerHeight - .5) * 14);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', () => moveBackground(0, 0));
 
 if ('serviceWorker' in navigator) {
  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
