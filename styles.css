@@ -340,6 +340,13 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: #111; }
 .links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 #result-note,.notice { color: var(--muted); font-size: .76rem; }
 #result-note { margin: 14px 4px 0; max-width: 100ch; color: #8c8c8c; font-size: 12px; line-height: 1.6; }
+.result-feedback { display: grid; gap: 8px; margin-top: 16px; }
+.result-feedback summary,.result-proposal { width: fit-content; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.result-feedback form { max-width: 30rem; }
+.result-proposal { background: none; border: 0; border-radius: 6px; padding: 6px 4px; }
+.result-proposal:hover { text-decoration: underline; text-underline-offset: 3px; }
+.proposal-submit:disabled { opacity: .6; cursor: default; }
+.proposal-status:empty { display: none; }
 .notice { padding: 0 22px 18px; }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 28px); }

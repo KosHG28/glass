@@ -133,6 +133,12 @@ const recentOptions = byId('recent-options');
 const proposal = byId('compatibility-proposal');
 const proposalDevice = proposal?.elements.namedItem('device');
 const proposalStatus = byId('proposal-status');
+const resultFeedback = byId('result-feedback');
+const report = byId('compatibility-report');
+const reportStatus = byId('report-status');
+const reportDonor = report.elements.namedItem('donor');
+const feedbackEndpoint = document.querySelector('meta[name="feedback-endpoint"]').content;
+const feedbackRequests = new Map();
 const recentKey = 'glass-catalog:recent-models';
 let recentIds = [];
 let suggestedDevice = '';
@@ -176,7 +182,49 @@ function showStartActions(device = '', showRecent = false) {
  recentSearch.hidden = !recentOptions.childElementCount;
  startActions.hidden = false;
 }
-proposal?.addEventListener('submit', event => {
+async function sendFeedback(form, status, fields) {
+ const button = form.querySelector('button[type="submit"]');
+ if (button.disabled) return;
+ if (!navigator.onLine || !feedbackEndpoint) {
+  status.textContent = navigator.onLine ? 'Автоматическая отправка пока не подключена.' : 'Для отправки подключитесь к интернету.';
+  return;
+ }
+ const key = JSON.stringify(fields);
+ if (!feedbackRequests.has(key)) feedbackRequests.set(key, {id: crypto.randomUUID()});
+ const request = feedbackRequests.get(key);
+ if (request.sent) {
+  status.textContent = 'Уже отправлено в очередь.';
+  return;
+ }
+ const showStatus = text => {
+  if (form !== report || openedModel?.[0] === fields.device) status.textContent = text;
+ };
+ button.disabled = true;
+ showStatus('Отправляем…');
+ try {
+  const response = await fetch(feedbackEndpoint, {
+   method: 'POST',
+   headers: {'Content-Type': 'application/json'},
+   body: JSON.stringify({...fields, id: request.id}),
+   signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) {
+   showStatus(response.status === 429 ? 'Слишком много сообщений. Попробуйте через минуту.'
+    : response.status === 409 ? 'Отправка уже началась. Проверьте очередь позже.'
+    : 'Не удалось отправить. Попробуйте ещё раз.');
+   return;
+  }
+  const {number} = await response.json();
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid issue number');
+  request.sent = true;
+  showStatus('Отправлено в очередь · #' + number);
+ } catch {
+  showStatus('Не удалось подтвердить отправку. Попробуйте ещё раз.');
+ } finally {
+  button.disabled = false;
+ }
+}
+proposal.addEventListener('submit', event => {
  event.preventDefault();
  const fields = new FormData(proposal);
  const device = fields.get('device').trim();
@@ -187,22 +235,21 @@ proposal?.addEventListener('submit', event => {
   proposalStatus.textContent = 'Укажите две разные модели или модель и код стекла, затем выберите результат.';
   return;
  }
- if (!navigator.onLine) {
-  proposalStatus.textContent = 'Подключитесь к интернету, чтобы открыть черновик на GitHub.';
-  return;
- }
- const issue = new URL('https://github.com/KosHG28/glass/issues/new');
- issue.search = new URLSearchParams({
-  title: `[Совместимость] ${device} ← ${donor}`,
-  body: [
-   `**На какое устройство:** ${device}`,
-   `**Модель или код стекла:** ${donor}`,
-   `**Результат примерки:** ${fit}`,
-   note && `**Комментарий:** ${note}`
-  ].filter(Boolean).join('\n\n')
- }).toString();
- window.open(issue.href, '_blank', 'noopener,noreferrer');
- proposalStatus.textContent = 'В открывшейся вкладке GitHub нажмите Create issue, чтобы отправить предложение.';
+ void sendFeedback(proposal, proposalStatus, {device, donor, fit, note, type: 'proposal'});
+});
+report.addEventListener('submit', event => {
+ event.preventDefault();
+ if (!openedModel || !reportDonor.value || demo) return;
+ void sendFeedback(report, reportStatus, {
+  device: openedModel[0], donor: reportDonor.value, fit: 'Не подходит', type: 'report'
+ });
+});
+byId('open-proposal').addEventListener('click', () => {
+ if (!openedModel || demo) return;
+ showStartActions(openedModel[0]);
+ proposalDevice.value = suggestedDevice = openedModel[0];
+ proposal.closest('details').open = true;
+ proposal.elements.namedItem('donor').focus();
 });
 const clear = byId('clear');
 const choices = byId('choices');
@@ -303,6 +350,14 @@ function displayModel(model) {
  variants.hidden = true;
  searchControls.hidden = true;
  results.hidden = resultNote.hidden = total === 0;
+ resultFeedback.hidden = demo || total === 0;
+ resultFeedback.querySelector('details').open = false;
+ reportStatus.textContent = '';
+ reportDonor.replaceChildren(new Option('Выберите модель или код стекла', '', true, true));
+ reportDonor.options[0].disabled = true;
+ for (const donor of new Set([...supplier.map(([code]) => code), ...replacements.map(([phone]) => phone)])) {
+  reportDonor.add(new Option(donor, donor));
+ }
  empty.hidden = total !== 0;
  if (total === 0) {
   if (emptyIcon) emptyIcon.hidden = true;
@@ -452,7 +507,7 @@ function update() {
  current = [];
  highlighted = -1;
  choices.replaceChildren();
- results.hidden = resultNote.hidden = variants.hidden = empty.hidden = true;
+ results.hidden = resultNote.hidden = resultFeedback.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
  statuses.textContent = '';
  if (!key) return showStartActions('', true);

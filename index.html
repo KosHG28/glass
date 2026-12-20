@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="feedback-endpoint" content="https://glass-feedback.koshg28.workers.dev/feedback">
 <meta name="theme-color" content="#f7f7f5">
 <title>Подбор защитного стекла</title>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -278,6 +279,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </table>
  </section>
  <p id="result-note" hidden>Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.</p>
+ <div class="result-feedback" id="result-feedback" hidden>
+  <details class="start-card">
+   <summary>Нашли ошибку?</summary>
+   <form id="compatibility-report" class="proposal-form">
+    <label>Какое стекло не подошло?
+     <select name="donor" required></select>
+    </label>
+    <button class="proposal-submit" type="submit">Не подходит</button>
+    <p class="proposal-status" id="report-status" role="status"></p>
+   </form>
+  </details>
+  <button class="result-proposal" id="open-proposal" type="button">Нашли совместимость?</button>
+ </div>
  <section class="panel" id="empty" aria-labelledby="empty-title" hidden>
   <div class="panel-head">
    <div class="empty-heading">
@@ -316,8 +330,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <label><span>Комментарий <span class="optional">(по желанию)</span></span>
       <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
      </label>
-     <p class="proposal-hint">Запись будет публичной. Для отправки нужен аккаунт GitHub.</p>
-     <button class="proposal-submit" type="submit">Открыть черновик на GitHub</button>
+     <p class="proposal-hint">Предложение появится в публичной очереди на проверку.</p>
+     <button class="proposal-submit" type="submit">Отправить</button>
      <p class="proposal-status" id="proposal-status" role="status"></p>
     </form>
    </details>
