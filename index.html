@@ -200,7 +200,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=6">
 </head>
 <body>
 <div id="search-layout">
@@ -277,14 +277,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <thead><tr><th scope="col">От какой модели взять</th><th scope="col">Источники</th></tr></thead>
    <tbody id="rows"></tbody>
   </table>
-  <footer class="result-footer">
-   <div class="result-footer-bar">
-    <p id="result-note">Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.</p>
-    <div class="result-feedback" id="result-feedback" hidden>
+  <footer class="result-footer" id="result-footer">
+   <div class="result-feedback" id="result-feedback">
      <button id="open-report" type="button" aria-controls="compatibility-report" aria-expanded="false">Нашли ошибку?</button>
      <span aria-hidden="true">·</span>
      <button id="open-proposal" type="button">Добавить совместимость <span aria-hidden="true">+</span></button>
-    </div>
    </div>
    <form id="compatibility-report" class="proposal-form" hidden>
     <label>Какое стекло не подошло?
@@ -352,6 +349,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 </div>
-<script type="module" src="./app.js"></script>
+<div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
+<script type="module" src="./app.js?v=6"></script>
 </body>
 </html>

@@ -62,7 +62,34 @@ if (demo) {
  databaseCount.textContent = countLabel(models.length, ['модель', 'модели', 'моделей'])
   + ' · ' + countLabel(pairs.size, ['совместимость', 'совместимости', 'совместимостей']);
 }
-const resultNote = byId('result-note');
+const copyToast = byId('copy-toast');
+let toastTimer;
+async function copyModelName(name) {
+ try {
+  try {
+   await navigator.clipboard.writeText(name);
+  } catch {
+   const previousFocus = document.activeElement;
+   const field = document.createElement('textarea');
+   field.className = 'copy-buffer';
+   field.value = name;
+   field.readOnly = true;
+   document.body.append(field);
+   try {
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+   } finally {
+    field.remove();
+    previousFocus?.focus({preventScroll: true});
+   }
+  }
+  copyToast.textContent = 'Скопировано: ' + name;
+ } catch {
+  copyToast.textContent = 'Не удалось скопировать: ' + name;
+ }
+ clearTimeout(toastTimer);
+ toastTimer = setTimeout(() => { copyToast.textContent = ''; }, 2200);
+}
 function supplierRow([code,,note]) {
  const row = document.createElement('tr');
  row.className = 'supplier-row';
@@ -135,7 +162,7 @@ const recentOptions = byId('recent-options');
 const proposal = byId('compatibility-proposal');
 const proposalDevice = proposal?.elements.namedItem('device');
 const proposalStatus = byId('proposal-status');
-const resultFeedback = byId('result-feedback');
+byId('result-footer').hidden = demo;
 const openReport = byId('open-report');
 const report = byId('compatibility-report');
 const reportStatus = byId('report-status');
@@ -387,6 +414,22 @@ function appendMatchNote(cell, text) {
  note.textContent = text;
  cell.append(' ', note);
 }
+function replacementCell(name, codes) {
+ const cell = label('', 'model');
+ const button = document.createElement('button');
+ button.type = 'button';
+ button.className = 'copy-model';
+ button.textContent = name;
+ const confirmations = new Set(codes.map(code => sources[code][0].replace(/ (?:UV|5D)$/, ''))).size;
+ const copyLabel = 'Скопировать ' + name;
+ const sourceLabel = confirmations >= 2 ? '. Подтверждено в нескольких источниках' : '';
+ button.title = copyLabel + sourceLabel;
+ button.setAttribute('aria-label', button.title);
+ button.classList.toggle('has-confirmations', confirmations >= 2);
+ button.addEventListener('click', () => void copyModelName(name));
+ cell.append(button);
+ return cell;
+}
 function displayModel(model) {
  openedModel = model;
  const [name,id,,replacements] = model;
@@ -396,7 +439,6 @@ function displayModel(model) {
  variants.hidden = true;
  searchControls.hidden = true;
  results.hidden = total === 0;
- resultFeedback.hidden = demo || total === 0;
  report.hidden = true;
  openReport.setAttribute('aria-expanded', 'false');
  reportStatus.textContent = '';
@@ -412,9 +454,6 @@ function displayModel(model) {
   empty.querySelector('.notice').textContent = 'Подтверждённых замен от других моделей пока нет.';
   showStartActions(name);
  }
- resultNote.textContent = isMacBook
-  ? 'Сверьте диагональ, поколение и артикул аксессуара. Перед закрытием крышки проверьте инструкцию производителя.'
-  : 'Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.';
  byId('result-title').textContent = name;
  const count = countLabel(total, ['вариант', 'варианта', 'вариантов']);
  byId('result-count').textContent = count;
@@ -425,7 +464,7 @@ function displayModel(model) {
   const row = document.createElement('tr');
   const cell = document.createElement('td');
   cell.append(buildLinks(codes));
-  const modelCell = label(phone, 'model');
+  const modelCell = replacementCell(phone, codes);
   const kinds = kind.split(' / ').filter(value => value !== 'Сверить вырезы');
   if (isMacBook) appendMatchNote(modelCell, kinds.join(' · '));
   row.append(modelCell, cell);
@@ -576,7 +615,7 @@ function update() {
  current = [];
  highlighted = -1;
  choices.replaceChildren();
- results.hidden = resultFeedback.hidden = variants.hidden = empty.hidden = true;
+ results.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
  statuses.textContent = '';
  if (!key) return showStartActions('', true);
