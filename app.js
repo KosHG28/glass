@@ -136,6 +136,7 @@ const proposal = byId('compatibility-proposal');
 const proposalDevice = proposal?.elements.namedItem('device');
 const proposalStatus = byId('proposal-status');
 const resultFeedback = byId('result-feedback');
+const openReport = byId('open-report');
 const report = byId('compatibility-report');
 const reportStatus = byId('report-status');
 const reportDonor = report.elements.namedItem('donor');
@@ -245,6 +246,12 @@ report.addEventListener('submit', event => {
  void sendFeedback(report, reportStatus, {
   device: openedModel[0], donor: reportDonor.value, fit: 'Не подходит', type: 'report'
  });
+});
+openReport.addEventListener('click', () => {
+ const opening = report.hidden;
+ report.hidden = !opening;
+ openReport.setAttribute('aria-expanded', String(opening));
+ if (opening) reportDonor.focus();
 });
 byId('open-proposal').addEventListener('click', () => {
  if (!openedModel || demo) return;
@@ -388,9 +395,10 @@ function displayModel(model) {
  const isMacBook = name.startsWith('MacBook');
  variants.hidden = true;
  searchControls.hidden = true;
- results.hidden = resultNote.hidden = total === 0;
+ results.hidden = total === 0;
  resultFeedback.hidden = demo || total === 0;
- resultFeedback.querySelector('details').open = false;
+ report.hidden = true;
+ openReport.setAttribute('aria-expanded', 'false');
  reportStatus.textContent = '';
  reportDonor.replaceChildren(new Option('Выберите модель или код стекла', '', true, true));
  reportDonor.options[0].disabled = true;
@@ -477,6 +485,8 @@ function highlightMatch(button, name, key) {
 }
 function showChoices(possible, selected = null, animate = false) {
  const next = possible.slice(0,18);
+ const family = modelFamily(next[0]);
+ variants.classList.toggle('is-segmented', next.length > 1 && possible.every(model => modelFamily(model) === family));
  const sameList = next.length === current.length && next.every((model,index) => model === current[index]);
  current = next;
  if (!sameList) {
@@ -566,7 +576,7 @@ function update() {
  current = [];
  highlighted = -1;
  choices.replaceChildren();
- results.hidden = resultNote.hidden = resultFeedback.hidden = variants.hidden = empty.hidden = true;
+ results.hidden = resultFeedback.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
  statuses.textContent = '';
  if (!key) return showStartActions('', true);

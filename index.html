@@ -277,21 +277,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <thead><tr><th scope="col">От какой модели взять</th><th scope="col">Источники</th></tr></thead>
    <tbody id="rows"></tbody>
   </table>
- </section>
- <p id="result-note" hidden>Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.</p>
- <div class="result-feedback" id="result-feedback" hidden>
-  <details class="start-card">
-   <summary>Нашли ошибку?</summary>
-   <form id="compatibility-report" class="proposal-form">
+  <footer class="result-footer">
+   <div class="result-footer-bar">
+    <p id="result-note">Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.</p>
+    <div class="result-feedback" id="result-feedback" hidden>
+     <button id="open-report" type="button" aria-controls="compatibility-report" aria-expanded="false">Нашли ошибку?</button>
+     <span aria-hidden="true">·</span>
+     <button id="open-proposal" type="button">Добавить совместимость <span aria-hidden="true">+</span></button>
+    </div>
+   </div>
+   <form id="compatibility-report" class="proposal-form" hidden>
     <label>Какое стекло не подошло?
      <select name="donor" required></select>
     </label>
     <button class="proposal-submit" type="submit">Не подходит</button>
     <p class="proposal-status" id="report-status" role="status"></p>
    </form>
-  </details>
-  <button class="result-proposal" id="open-proposal" type="button">Нашли совместимость?</button>
- </div>
+  </footer>
+ </section>
  <section class="panel" id="empty" aria-labelledby="empty-title" hidden>
   <div class="panel-head">
    <div class="empty-heading">
