@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=7';
+import {countLabel, localize, tr} from './preferences.js?v=11';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -229,18 +229,29 @@ function showStartActions(device = '', showRecent = false) {
  recentSearch.hidden = !recentOptions.childElementCount;
  startActions.hidden = false;
 }
+async function feedbackRequest(fields) {
+ const key = JSON.stringify(fields);
+ if (feedbackRequests.has(key)) return feedbackRequests.get(key);
+ let storageKey;
+ let savedId;
+ try {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  storageKey = 'glass-catalog:feedback:' + [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  savedId = sessionStorage.getItem(storageKey);
+ } catch {}
+ if (feedbackRequests.has(key)) return feedbackRequests.get(key);
+ const request = {id: savedId || crypto.randomUUID()};
+ feedbackRequests.set(key, request);
+ if (storageKey) {
+  try { sessionStorage.setItem(storageKey, request.id); } catch {}
+ }
+ return request;
+}
 async function sendFeedback(form, status, fields) {
  const button = form.querySelector('button[type="submit"]');
  if (button.disabled) return;
  if (!navigator.onLine || !feedbackEndpoint) {
   localize(status, navigator.onLine ? 'Автоматическая отправка пока не подключена.' : 'Для отправки подключитесь к интернету.');
-  return;
- }
- const key = JSON.stringify(fields);
- if (!feedbackRequests.has(key)) feedbackRequests.set(key, {id: crypto.randomUUID()});
- const request = feedbackRequests.get(key);
- if (request.sent) {
-  localize(status, 'Уже отправлено в очередь.');
   return;
  }
  const revision = proposalRevision;
@@ -251,8 +262,13 @@ async function sendFeedback(form, status, fields) {
   if (sameDraft) localize(status, text, value);
  };
  button.disabled = true;
- showStatus('Отправляем…');
  try {
+  const request = await feedbackRequest(fields);
+  if (request.sent) {
+   showStatus('Уже отправлено в очередь.');
+   return;
+  }
+  showStatus('Отправляем…');
   const response = await fetch(feedbackEndpoint, {
    method: 'POST',
    headers: {'Content-Type': 'application/json'},
@@ -261,7 +277,7 @@ async function sendFeedback(form, status, fields) {
   });
   if (!response.ok) {
    showStatus(response.status === 429 ? 'Слишком много сообщений. Попробуйте через минуту.'
-    : response.status === 409 ? 'Отправка уже началась. Проверьте очередь позже.'
+    : response.status === 409 ? 'Не удалось подтвердить отправку. Повторите через две минуты.'
     : 'Не удалось отправить. Попробуйте ещё раз.');
    return;
   }
@@ -351,8 +367,11 @@ function normalize(input) {
    .replace(/^xiaomimi/,'xiaomi');
 }
 const spellings = new Map();
-for (const [name,id,aliases] of models) {
+const canonicalNames = new Map();
+for (const model of models) {
+ const [name,id,aliases] = model;
  spellings.set(id, name);
+ canonicalNames.set(normalize(name), model);
  const family = name.replace(/\s+[45]G(?:\s+(?:Global|EU|China|India))?$/i, '');
  const familyKey = normalize(family);
  if (aliases.includes(familyKey)) spellings.set(familyKey, family);
@@ -466,6 +485,7 @@ function replacementCell(name, codes) {
 }
 function displayModel(model) {
  closeResultProposal();
+ startActions.hidden = true;
  openedModel = model;
  const [name,id,,replacements] = model;
  const supplier = offlineData.supplier[id] || [];
@@ -473,6 +493,8 @@ function displayModel(model) {
  const isMacBook = name.startsWith('MacBook');
  variants.hidden = true;
  searchControls.hidden = true;
+ query.setAttribute('aria-expanded', 'false');
+ query.removeAttribute('aria-activedescendant');
  results.hidden = total === 0;
  setReportOpen(false);
  localize(reportStatus, '');
@@ -515,10 +537,20 @@ function displayModel(model) {
  byId('rows').replaceChildren(content);
 }
 let current = [];
+let currentMatches = [];
 let highlighted = -1;
+function syncHighlightedChoice() {
+ const active = choices.children[highlighted];
+ if (active) query.setAttribute('aria-activedescendant', active.id);
+ else query.removeAttribute('aria-activedescendant');
+ for (const button of choices.children) {
+  button.classList.toggle('active', button === active);
+  button.setAttribute('aria-selected', String(active ? button === active : button.dataset.selected === 'true'));
+ }
+}
 function alignVersionSlider() {
  if (!versionSlider) return;
- const active = variants.hidden ? null : choices.querySelector('[aria-pressed="true"]');
+ const active = variants.hidden ? null : choices.querySelector('[data-selected="true"]');
  if (!active) {
   versionSlider.hidden = true;
   variants.classList.remove('has-slider');
@@ -561,6 +593,7 @@ function highlightMatch(button, name, key) {
 }
 function showChoices(possible, selected = null, animate = false) {
  const next = possible.slice(0,18);
+ currentMatches = possible;
  const family = modelFamily(next[0]);
  variants.classList.toggle('is-segmented', next.length > 1 && possible.every(model => modelFamily(model) === family));
  const sameList = next.length === current.length && next.every((model,index) => model === current[index]);
@@ -568,26 +601,30 @@ function showChoices(possible, selected = null, animate = false) {
  if (!sameList) {
   choices.replaceChildren();
   const key = normalize(query.value);
-  for (const model of current) {
+  for (const [index, model] of current.entries()) {
    const button = document.createElement('button');
    button.type = 'button';
    button.className = 'candidate';
+   button.id = 'model-choice-' + index;
+   button.tabIndex = -1;
+   button.setAttribute('role', 'option');
    highlightMatch(button, model[0], key);
    button.addEventListener('click', () => choose(model));
    choices.append(button);
   }
  }
  [...choices.children].forEach((button,index) => {
-  button.setAttribute('aria-pressed',String(current[index] === selected));
-  button.classList.remove('active');
+  button.dataset.selected = String(current[index] === selected);
  });
  localize(byId('choice-count'), possible.length > current.length ? 'Первые 18 из {value}' : '', possible.length);
  variants.hidden = searchControls.hidden = false;
+ query.setAttribute('aria-expanded', 'true');
+ syncHighlightedChoice();
  searchControls.classList.toggle('suggestions-enter', animate);
  alignVersionSlider();
 }
 function choose(model) {
- const available = current;
+ const available = currentMatches;
  highlighted = -1;
  clear.disabled = false;
  displayModel(model);
@@ -650,13 +687,16 @@ function update() {
  if (startActions) startActions.hidden = true;
  openedModel = null;
  current = [];
+ currentMatches = [];
  highlighted = -1;
  choices.replaceChildren();
+ query.setAttribute('aria-expanded', 'false');
+ syncHighlightedChoice();
  results.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
  localize(statuses, '');
  if (!key) return showStartActions('', true);
- const fullMatch = models.find(model => model[1] === key);
+ const fullMatch = models.find(model => model[1] === key) || canonicalNames.get(key);
  if (fullMatch) return displayMatch(fullMatch, animateSuggestions);
  const exactAliases = [];
  const partialAliases = [];
@@ -724,7 +764,7 @@ query.addEventListener('keydown', event => {
  event.preventDefault();
  highlighted = highlighted < 0 && event.key === 'ArrowUp' ? current.length - 1
    : (highlighted + (event.key === 'ArrowDown' ? 1 : -1) + current.length) % current.length;
- for (const [index, button] of [...choices.children].entries()) button.classList.toggle('active',index === highlighted);
+ syncHighlightedChoice();
 });
 loadStatus.hidden = true;
 query.disabled = false;

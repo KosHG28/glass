@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=10">
+<link rel="stylesheet" href="./styles.css?v=11">
 </head>
 <body>
 <div class="preferences">
@@ -271,13 +271,13 @@ try {
    <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
     <circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.6 15.6 4.2 4.2"></path>
    </svg>
-   <input id="query" type="search" aria-label="Поиск по модели или номеру устройства" data-i18n-label="Поиск по модели или номеру устройства" placeholder="Поиск по модели или номеру" data-i18n-placeholder="Поиск по модели или номеру" autocomplete="off" spellcheck="false" disabled>
+   <input id="query" type="search" role="combobox" aria-controls="choices" aria-expanded="false" aria-autocomplete="list" aria-label="Поиск по модели или номеру устройства" data-i18n-label="Поиск по модели или номеру устройства" placeholder="Поиск по модели или номеру" data-i18n-placeholder="Поиск по модели или номеру" autocomplete="off" spellcheck="false" disabled>
    <button id="clear" class="clear" type="button" hidden aria-label="Очистить поиск" data-i18n-label="Очистить поиск" title="Очистить поиск" data-i18n-title="Очистить поиск">×</button>
   </div>
   <div class="controls" id="search-controls" hidden>
-   <div id="choice" role="group" aria-label="Версии устройства" data-i18n-label="Версии устройства" hidden>
+   <div id="choice" hidden>
     <span class="version-slider" id="version-slider" aria-hidden="true" hidden></span>
-    <div class="candidates" id="choices"></div>
+    <div class="candidates" id="choices" role="listbox" aria-label="Версии устройства" data-i18n-label="Версии устройства"></div>
     <p class="choice-count" id="choice-count"></p>
    </div>
   </div>
@@ -373,6 +373,6 @@ try {
 </main>
 </div>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=10"></script>
+<script type="module" src="./app.js?v=11"></script>
 </body>
 </html>

@@ -54,7 +54,7 @@ const english = {
  'Уже отправлено в очередь.': 'Already sent to the review queue.',
  'Отправляем…': 'Sending…',
  'Слишком много сообщений. Попробуйте через минуту.': 'Too many submissions. Try again in a minute.',
- 'Отправка уже началась. Проверьте очередь позже.': 'Submission in progress. Check the review queue later.',
+ 'Не удалось подтвердить отправку. Повторите через две минуты.': 'Submission is awaiting confirmation. Try again in two minutes.',
  'Не удалось отправить. Попробуйте ещё раз.': 'Could not send. Try again.',
  'Отправлено в очередь · #{value}': 'Sent to the review queue · #{value}',
  'Не удалось подтвердить отправку. Попробуйте ещё раз.': 'Could not confirm submission. Try again.',
