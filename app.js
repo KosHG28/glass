@@ -124,6 +124,9 @@ function buildLinks(codes) {
 }
 const searchControls = byId('search-controls');
 const quickSearch = byId('quick-search');
+const latestAdditions = byId('latest-additions');
+const latestPairs = byId('latest-pairs');
+const typoOptions = byId('search-typos');
 const startActions = byId('start-actions');
 const recentSearch = byId('recent-search');
 const recentOptions = byId('recent-options');
@@ -146,6 +149,12 @@ function rememberModel(model) {
  recentIds = [id, ...recentIds.filter(value => value !== id)].slice(0,5);
  try { localStorage.setItem(recentKey, JSON.stringify(recentIds)); } catch {}
 }
+function openSearch(value, moveFocus = false) {
+ query.value = value;
+ if (moveFocus) query.focus({ preventScroll: true });
+ update();
+ rememberModel(openedModel);
+}
 function showStartActions(device = '', showRecent = false) {
  if (!startActions || demo) return;
  if (proposalDevice.value === '' || proposalDevice.value === suggestedDevice) {
@@ -160,11 +169,7 @@ function showStartActions(device = '', showRecent = false) {
    const button = document.createElement('button');
    button.type = 'button';
    button.textContent = model[0];
-   button.addEventListener('click', () => {
-    query.value = model[0];
-    update();
-    rememberModel(openedModel);
-   });
+   button.addEventListener('click', event => openSearch(model[0], event.detail === 0));
    recentOptions.append(button);
   }
  }
@@ -219,6 +224,56 @@ function normalize(input) {
  return key.replace(/[авекмнорстухг]/g, letter => similar[letter]).replaceAll('galaxy','')
    .replaceAll('plus','+').replace(/^xiaomi(redmi|poco)/,'$1').replace(/^motorolamoto/,'motorola')
    .replace(/^xiaomimi/,'xiaomi');
+}
+const spellings = new Map();
+for (const [name,id,aliases] of models) {
+ spellings.set(id, name);
+ const family = name.replace(/\s+[45]G(?:\s+(?:Global|EU|China|India))?$/i, '');
+ const familyKey = normalize(family);
+ if (aliases.includes(familyKey)) spellings.set(familyKey, family);
+}
+function oneTypo(first, second) {
+ const [shorter, longer] = first.length <= second.length ? [first, second] : [second, first];
+ if (longer.length - shorter.length > 1) return false;
+ let offset = 0;
+ while (offset < shorter.length && shorter[offset] === longer[offset]) offset++;
+ if (offset === longer.length) return false;
+ if (longer.length !== shorter.length) return shorter.slice(offset) === longer.slice(offset + 1);
+ if (shorter.slice(offset + 1) === longer.slice(offset + 1)) return true;
+ return shorter[offset] === longer[offset + 1] && shorter[offset + 1] === longer[offset]
+  && shorter.slice(offset + 2) === longer.slice(offset + 2);
+}
+function offerCorrections(key) {
+ if (!typoOptions || key.length < 5) return;
+ const digits = key.replace(/\D/g, '');
+ for (const [candidate, name] of spellings) {
+  if (candidate.replace(/\D/g, '') !== digits || !oneTypo(key, candidate)) continue;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = name;
+  button.addEventListener('click', event => openSearch(name, event.detail === 0));
+  typoOptions.append(button);
+  if (typoOptions.childElementCount === 3) break;
+ }
+ typoOptions.hidden = !typoOptions.childElementCount;
+ if (!typoOptions.hidden) empty.querySelector('.notice').textContent = 'Возможно, вы имели в виду:';
+}
+function renderLatestPairs() {
+ if (!latestPairs || demo) return;
+ for (const [id, otherId] of (offlineData.recentAdditions || []).slice(0,3)) {
+  const model = models.find(row => row[1] === id);
+  const other = models.find(row => row[1] === otherId);
+  if (!model || !other || !model[3].some(edge => edge[0] === other[0])) continue;
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  const alternative = document.createElement('span');
+  button.textContent = model[0] + ' ';
+  alternative.textContent = '↔ ' + other[0];
+  button.append(alternative);
+  button.addEventListener('click', event => openSearch(model[0], event.detail === 0));
+  item.append(button);
+  latestPairs.append(item);
+ }
 }
 function countLabel(value, words) {
  const last = value % 10, tens = value % 100;
@@ -324,7 +379,13 @@ function update() {
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
  const key = normalize(query.value);
+ rootElement.classList.toggle('at-start', !demo && !key);
  if (quickSearch) quickSearch.hidden = demo || Boolean(key);
+ if (latestAdditions) latestAdditions.hidden = demo || Boolean(key) || !latestPairs.childElementCount;
+ if (typoOptions) {
+  typoOptions.hidden = true;
+  typoOptions.replaceChildren();
+ }
  if (startActions) startActions.hidden = true;
  openedModel = null;
  current = [];
@@ -356,6 +417,7 @@ function update() {
   empty.hidden = false;
   byId('empty-title').textContent = 'Модель не найдена';
   empty.querySelector('.notice').textContent = 'Проверьте написание или введите более короткое название.';
+  offerCorrections(key);
   statuses.textContent = 'Модель не найдена';
   showStartActions(query.value.trim().slice(0,100));
   return;
@@ -369,10 +431,7 @@ query.addEventListener('change', () => rememberModel(openedModel));
 quickSearch?.addEventListener('click', event => {
  const button = event.target.closest('button');
  if (!button) return;
- query.value = button.textContent;
- if (event.detail === 0) query.focus({ preventScroll: true });
- update();
- rememberModel(openedModel);
+ openSearch(button.textContent, event.detail === 0);
 });
 clear.addEventListener('click',() => {
  rememberModel(openedModel);
@@ -401,6 +460,7 @@ query.addEventListener('keydown', event => {
 loadStatus.hidden = true;
 query.disabled = false;
 query.value = demo ? 'Samsung A22' : '';
+renderLatestPairs();
 update();
 const example = demo && exampleModels.find(model => model[1] === 'samsunga224g');
 if (example) choose(example);

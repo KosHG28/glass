@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="at-start">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -280,6 +280,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <section class="panel" id="empty" aria-labelledby="empty-title" hidden>
   <div class="panel-head"><h2 id="empty-title">Модель не найдена</h2></div>
   <p class="notice">Проверьте написание или введите более короткое название.</p>
+ <div class="quick-search-options typo-options" id="search-typos" hidden></div>
  </section>
  <div class="start-actions" id="start-actions" hidden>
   <section class="start-card" aria-labelledby="share-title">
@@ -318,6 +319,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div class="quick-search-options" id="recent-options"></div>
   </section>
  </div>
+ <section class="latest-additions" id="latest-additions" aria-labelledby="latest-title" hidden>
+  <h2 id="latest-title">Последние добавления</h2>
+  <ul id="latest-pairs"></ul>
+ </section>
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 <script type="module" src="./app.js"></script>
