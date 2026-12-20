@@ -322,6 +322,8 @@ input::placeholder { color: var(--muted); font-weight: 400; }
   letter-spacing: normal;
 }
 .proposal-form textarea { resize: vertical; }
+.proposal-form select:invalid { color: var(--muted); }
+.proposal-form option { background: var(--surface); color: var(--text); }
 .proposal-form input:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .proposal-submit {
   justify-self: start;
@@ -546,6 +548,8 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: var(--text); }
   text-align: left;
 }
 .result-feedback button:hover,.result-feedback button[aria-expanded="true"] { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.proposal-toggle-mark::before { content: '+'; }
+[aria-expanded="true"] .proposal-toggle-mark::before { content: '−'; }
 .result-footer .proposal-form { max-width: 30rem; margin: 8px 0 0 auto; }
 .result-footer select { min-width: 0; }
 .proposal-submit:disabled { opacity: .6; cursor: default; }

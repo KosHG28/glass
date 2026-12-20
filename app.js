@@ -162,10 +162,12 @@ const startActions = byId('start-actions');
 const recentSearch = byId('recent-search');
 const recentOptions = byId('recent-options');
 const proposal = byId('compatibility-proposal');
+const proposalDetails = proposal.closest('details');
 const proposalDevice = proposal?.elements.namedItem('device');
 const proposalStatus = byId('proposal-status');
 byId('result-footer').hidden = demo;
 const openReport = byId('open-report');
+const openProposal = byId('open-proposal');
 const report = byId('compatibility-report');
 const reportStatus = byId('report-status');
 const reportDonor = report.elements.namedItem('donor');
@@ -175,6 +177,20 @@ const recentKey = 'glass-catalog:recent-models';
 let recentIds = [];
 let suggestedDevice = '';
 let openedModel = null;
+let proposalRevision = 0;
+function clearProposalStatus() {
+ proposalRevision++;
+ localize(proposalStatus, '');
+}
+function setSuggestedDevice(device) {
+ if (proposalDevice.value !== device) {
+  proposalDevice.value = device;
+  clearProposalStatus();
+ }
+ suggestedDevice = device;
+}
+proposal.addEventListener('input', clearProposalStatus);
+reportDonor.addEventListener('change', () => localize(reportStatus, ''));
 try {
  const saved = JSON.parse(localStorage.getItem(recentKey) || '[]');
  if (Array.isArray(saved)) recentIds = saved.filter(id => typeof id === 'string').slice(0,5);
@@ -196,8 +212,7 @@ function openSearch(value, moveFocus = false) {
 function showStartActions(device = '', showRecent = false) {
  if (!startActions || demo) return;
  if (proposalDevice.value === '' || proposalDevice.value === suggestedDevice) {
-  proposalDevice.value = device;
-  suggestedDevice = device;
+  setSuggestedDevice(device);
  }
  recentOptions.replaceChildren();
  if (showRecent) {
@@ -228,8 +243,12 @@ async function sendFeedback(form, status, fields) {
   localize(status, 'Уже отправлено в очередь.');
   return;
  }
+ const revision = proposalRevision;
  const showStatus = (text, value) => {
-  if (form !== report || openedModel?.[0] === fields.device) localize(status, text, value);
+  const sameDraft = form === report
+   ? openedModel?.[0] === fields.device && reportDonor.value === fields.donor
+   : proposalRevision === revision;
+  if (sameDraft) localize(status, text, value);
  };
  button.disabled = true;
  showStatus('Отправляем…');
@@ -276,18 +295,37 @@ report.addEventListener('submit', event => {
   device: openedModel[0], donor: reportDonor.value, fit: 'Не подходит', type: 'report'
  });
 });
+function setReportOpen(open) {
+ report.hidden = !open;
+ openReport.setAttribute('aria-expanded', String(open));
+}
+function closeResultProposal() {
+ if (openProposal.getAttribute('aria-expanded') !== 'true') return;
+ openProposal.setAttribute('aria-expanded', 'false');
+ proposalDetails.open = false;
+ startActions.hidden = true;
+}
 openReport.addEventListener('click', () => {
  const opening = report.hidden;
- report.hidden = !opening;
- openReport.setAttribute('aria-expanded', String(opening));
+ if (opening) closeResultProposal();
+ setReportOpen(opening);
  if (opening) reportDonor.focus();
 });
-byId('open-proposal').addEventListener('click', () => {
+openProposal.addEventListener('click', () => {
  if (!openedModel || demo) return;
+ if (openProposal.getAttribute('aria-expanded') === 'true') return closeResultProposal();
+ setReportOpen(false);
  showStartActions(openedModel[0]);
- proposalDevice.value = suggestedDevice = openedModel[0];
- proposal.closest('details').open = true;
+ setSuggestedDevice(openedModel[0]);
+ openProposal.setAttribute('aria-expanded', 'true');
+ proposalDetails.open = true;
  proposal.elements.namedItem('donor').focus();
+});
+proposalDetails.addEventListener('toggle', () => {
+ if (proposalDetails.open || openProposal.getAttribute('aria-expanded') !== 'true') return;
+ const restoreFocus = startActions.contains(document.activeElement);
+ closeResultProposal();
+ if (restoreFocus) openProposal.focus({preventScroll: true});
 });
 const clear = byId('clear');
 const choices = byId('choices');
@@ -427,6 +465,7 @@ function replacementCell(name, codes) {
  return cell;
 }
 function displayModel(model) {
+ closeResultProposal();
  openedModel = model;
  const [name,id,,replacements] = model;
  const supplier = offlineData.supplier[id] || [];
@@ -435,11 +474,11 @@ function displayModel(model) {
  variants.hidden = true;
  searchControls.hidden = true;
  results.hidden = total === 0;
- report.hidden = true;
- openReport.setAttribute('aria-expanded', 'false');
+ setReportOpen(false);
  localize(reportStatus, '');
  const prompt = new Option('', '', true, true);
  prompt.disabled = true;
+ prompt.hidden = true;
  localize(prompt, 'Выберите модель или код стекла');
  reportDonor.replaceChildren(prompt);
  for (const donor of new Set([...supplier.map(([code]) => code), ...replacements.map(([phone]) => phone)])) {
@@ -596,6 +635,7 @@ function positionSearch(atStart) {
 }
 reducedMotion.addEventListener('change', () => layoutAnimation?.cancel());
 function update() {
+ closeResultProposal();
  const animateSuggestions = searchControls.hidden;
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
