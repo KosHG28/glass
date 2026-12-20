@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=11';
+import {countLabel, localize, tr} from './preferences.js?v=12';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -162,7 +162,7 @@ const startActions = byId('start-actions');
 const recentSearch = byId('recent-search');
 const recentOptions = byId('recent-options');
 const proposal = byId('compatibility-proposal');
-const proposalDetails = proposal.closest('details');
+const proposalDialog = byId('proposal-dialog');
 const proposalDevice = proposal?.elements.namedItem('device');
 const proposalStatus = byId('proposal-status');
 byId('result-footer').hidden = demo;
@@ -315,33 +315,37 @@ function setReportOpen(open) {
  report.hidden = !open;
  openReport.setAttribute('aria-expanded', String(open));
 }
-function closeResultProposal() {
- if (openProposal.getAttribute('aria-expanded') !== 'true') return;
- openProposal.setAttribute('aria-expanded', 'false');
- proposalDetails.open = false;
- startActions.hidden = true;
-}
 openReport.addEventListener('click', () => {
  const opening = report.hidden;
- if (opening) closeResultProposal();
  setReportOpen(opening);
  if (opening) reportDonor.focus();
 });
-openProposal.addEventListener('click', () => {
- if (!openedModel || demo) return;
- if (openProposal.getAttribute('aria-expanded') === 'true') return closeResultProposal();
- setReportOpen(false);
- showStartActions(openedModel[0]);
- setSuggestedDevice(openedModel[0]);
- openProposal.setAttribute('aria-expanded', 'true');
- proposalDetails.open = true;
- proposal.elements.namedItem('donor').focus();
+let proposalTrigger;
+function showProposalDialog(trigger, device) {
+ if (demo || proposalDialog.open) return;
+ if (device) setSuggestedDevice(device);
+ proposalTrigger = trigger;
+ proposalDialog.showModal();
+ const firstField = proposalDevice.value ? proposal.elements.namedItem('donor') : proposalDevice;
+ firstField.focus({preventScroll: true});
+}
+byId('open-start-proposal').addEventListener('click', event => showProposalDialog(event.currentTarget));
+openProposal.addEventListener('click', event => {
+ if (openedModel) showProposalDialog(event.currentTarget, openedModel[0]);
 });
-proposalDetails.addEventListener('toggle', () => {
- if (proposalDetails.open || openProposal.getAttribute('aria-expanded') !== 'true') return;
- const restoreFocus = startActions.contains(document.activeElement);
- closeResultProposal();
- if (restoreFocus) openProposal.focus({preventScroll: true});
+byId('close-proposal').addEventListener('click', () => proposalDialog.close());
+let pressedBackdrop = false;
+proposalDialog.addEventListener('pointerdown', event => {
+ pressedBackdrop = event.target === proposalDialog;
+});
+proposalDialog.addEventListener('click', event => {
+ if (pressedBackdrop && event.target === proposalDialog) proposalDialog.close();
+ pressedBackdrop = false;
+});
+proposalDialog.addEventListener('close', () => {
+ if (proposalDialog.open) return;
+ if (proposalTrigger?.getClientRects().length) proposalTrigger.focus({preventScroll: true});
+ proposalTrigger = null;
 });
 const clear = byId('clear');
 const choices = byId('choices');
@@ -484,7 +488,6 @@ function replacementCell(name, codes) {
  return cell;
 }
 function displayModel(model) {
- closeResultProposal();
  startActions.hidden = true;
  openedModel = model;
  const [name,id,,replacements] = model;
@@ -672,7 +675,6 @@ function positionSearch(atStart) {
 }
 reducedMotion.addEventListener('change', () => layoutAnimation?.cancel());
 function update() {
- closeResultProposal();
  const animateSuggestions = searchControls.hidden;
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;

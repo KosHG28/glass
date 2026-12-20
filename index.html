@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=11">
+<link rel="stylesheet" href="./styles.css?v=12">
 </head>
 <body>
 <div class="preferences">
@@ -304,7 +304,7 @@ try {
    <div class="result-feedback" id="result-feedback">
      <button id="open-report" type="button" aria-controls="compatibility-report" aria-expanded="false" data-i18n="Нашли ошибку?">Нашли ошибку?</button>
      <span aria-hidden="true">·</span>
-     <button id="open-proposal" type="button" aria-controls="compatibility-proposal" aria-expanded="false"><span data-i18n="Добавить совместимость">Добавить совместимость</span> <span class="proposal-toggle-mark" aria-hidden="true"></span></button>
+     <button id="open-proposal" type="button" aria-haspopup="dialog" aria-controls="proposal-dialog"><span data-i18n="Добавить совместимость">Добавить совместимость</span> <span class="proposal-toggle-mark" aria-hidden="true"></span></button>
    </div>
    <form id="compatibility-report" class="proposal-form" hidden>
     <label><span data-i18n="Какое стекло не подошло?">Какое стекло не подошло?</span>
@@ -330,34 +330,10 @@ try {
  </section>
  <div class="start-actions" id="start-actions" hidden>
   <section class="start-card" aria-labelledby="share-title">
-   <details class="share-compatibility">
-    <summary>
-     <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
-     <span class="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
-    </summary>
-    <form id="compatibility-proposal" class="proposal-form">
-     <label><span data-i18n="На какое устройство примерили">На какое устройство примерили</span>
-      <input name="device" maxlength="100" placeholder="Например, Oukitel WP35" data-i18n-placeholder="Например, Oukitel WP35" required>
-     </label>
-     <label><span data-i18n="От какой модели стекло или код F">От какой модели стекло или код F</span>
-      <input name="donor" maxlength="100" placeholder="Например, Samsung Galaxy M14 5G или F24" data-i18n-placeholder="Например, Samsung Galaxy M14 5G или F24" required>
-     </label>
-     <label><span data-i18n="Результат примерки">Результат примерки</span>
-      <select name="fit" required>
-       <option value="" selected disabled hidden data-i18n="Выберите результат">Выберите результат</option>
-       <option value="Подходит" data-i18n="Подходит">Подходит</option>
-       <option value="Подходит с оговоркой" data-i18n="Подходит с оговоркой">Подходит с оговоркой</option>
-       <option value="Не подходит" data-i18n="Не подходит">Не подходит</option>
-      </select>
-     </label>
-     <label><span><span data-i18n="Комментарий">Комментарий</span> <span class="optional" data-i18n="(по желанию)">(по желанию)</span></span>
-      <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана" data-i18n-placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
-     </label>
-     <p class="proposal-hint" data-i18n="Предложение появится в публичной очереди на проверку.">Предложение появится в публичной очереди на проверку.</p>
-     <button class="proposal-submit" type="submit" data-i18n="Отправить">Отправить</button>
-     <p class="proposal-status" id="proposal-status" role="status"></p>
-    </form>
-   </details>
+   <button id="open-start-proposal" class="share-compatibility" type="button" aria-haspopup="dialog" aria-controls="proposal-dialog">
+    <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
+    <span class="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
+   </button>
    <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer" data-i18n="Открыть очередь ↗">Открыть очередь ↗</a>
   </section>
   <section class="start-card recent-search" id="recent-search" aria-labelledby="recent-title" hidden>
@@ -372,7 +348,40 @@ try {
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 </div>
+<dialog class="proposal-dialog" id="proposal-dialog" aria-labelledby="proposal-title">
+ <div class="proposal-dialog-body">
+  <div class="proposal-dialog-head">
+   <h2 id="proposal-title" data-i18n="Добавить совместимость">Добавить совместимость</h2>
+   <button id="close-proposal" class="clear" type="button" aria-label="Закрыть окно" data-i18n-label="Закрыть окно">×</button>
+  </div>
+  <form id="compatibility-proposal" class="proposal-form" aria-describedby="proposal-hint">
+   <label><span data-i18n="На какое устройство примерили">На какое устройство примерили</span>
+    <input name="device" maxlength="100" placeholder="Например, Oukitel WP35" data-i18n-placeholder="Например, Oukitel WP35" required>
+   </label>
+   <label><span data-i18n="От какой модели стекло или код F">От какой модели стекло или код F</span>
+    <input name="donor" maxlength="100" placeholder="Например, Samsung Galaxy M14 5G или F24" data-i18n-placeholder="Например, Samsung Galaxy M14 5G или F24" required>
+   </label>
+   <label><span data-i18n="Результат примерки">Результат примерки</span>
+    <select name="fit" required>
+     <option value="" selected disabled hidden data-i18n="Выберите результат">Выберите результат</option>
+     <option value="Подходит" data-i18n="Подходит">Подходит</option>
+     <option value="Подходит с оговоркой" data-i18n="Подходит с оговоркой">Подходит с оговоркой</option>
+     <option value="Не подходит" data-i18n="Не подходит">Не подходит</option>
+    </select>
+   </label>
+   <label><span><span data-i18n="Комментарий">Комментарий</span> <span class="optional" data-i18n="(по желанию)">(по желанию)</span></span>
+    <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана" data-i18n-placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
+   </label>
+   <div class="proposal-actions">
+    <button class="proposal-submit" type="submit" data-i18n="Отправить">Отправить</button>
+    <p class="proposal-hint" id="proposal-hint" data-i18n="Предложение появится в публичной очереди на проверку.">Предложение появится в публичной очереди на проверку.</p>
+    <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer" data-i18n="Открыть очередь ↗">Открыть очередь ↗</a>
+   </div>
+   <p class="proposal-status" id="proposal-status" role="status"></p>
+  </form>
+ </div>
+</dialog>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=11"></script>
+<script type="module" src="./app.js?v=12"></script>
 </body>
 </html>

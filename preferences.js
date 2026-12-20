@@ -17,6 +17,7 @@ const english = {
  'Источники': 'Sources',
  'Нашли ошибку?': 'Found an issue?',
  'Добавить совместимость': 'Add a match',
+ 'Закрыть окно': 'Close dialog',
  'Какое стекло не подошло?': 'Which protector did not fit?',
  'Не подходит': 'Does not fit',
  'Подходит': 'Fits',
