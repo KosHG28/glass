@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=12';
+import {countLabel, localize, tr} from './preferences.js?v=13';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -255,17 +255,17 @@ async function sendFeedback(form, status, fields) {
   return;
  }
  const revision = proposalRevision;
- const showStatus = (text, value) => {
+ const showStatus = text => {
   const sameDraft = form === report
    ? openedModel?.[0] === fields.device && reportDonor.value === fields.donor
    : proposalRevision === revision;
-  if (sameDraft) localize(status, text, value);
+  if (sameDraft) localize(status, text);
  };
  button.disabled = true;
  try {
   const request = await feedbackRequest(fields);
   if (request.sent) {
-   showStatus('Уже отправлено в очередь.');
+   showStatus('Заявка уже отправлена.');
    return;
   }
   showStatus('Отправляем…');
@@ -284,7 +284,7 @@ async function sendFeedback(form, status, fields) {
   const {number} = await response.json();
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid issue number');
   request.sent = true;
-  showStatus('Отправлено в очередь · #{value}', number);
+  showStatus('Заявка отправлена.');
  } catch {
   showStatus('Не удалось подтвердить отправку. Попробуйте ещё раз.');
  } finally {

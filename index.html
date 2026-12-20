@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=12">
+<link rel="stylesheet" href="./styles.css?v=13">
 </head>
 <body>
 <div class="preferences">
@@ -334,7 +334,6 @@ try {
     <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
     <span class="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
    </button>
-   <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer" data-i18n="Открыть очередь ↗">Открыть очередь ↗</a>
   </section>
   <section class="start-card recent-search" id="recent-search" aria-labelledby="recent-title" hidden>
    <h2 id="recent-title" data-i18n="Недавние поиски">Недавние поиски</h2>
@@ -374,14 +373,13 @@ try {
    </label>
    <div class="proposal-actions">
     <button class="proposal-submit" type="submit" data-i18n="Отправить">Отправить</button>
-    <p class="proposal-hint" id="proposal-hint" data-i18n="Предложение появится в публичной очереди на проверку.">Предложение появится в публичной очереди на проверку.</p>
-    <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer" data-i18n="Открыть очередь ↗">Открыть очередь ↗</a>
+    <p class="proposal-hint" id="proposal-hint" data-i18n="Заявка будет публичной.">Заявка будет публичной.</p>
    </div>
    <p class="proposal-status" id="proposal-status" role="status"></p>
   </form>
  </div>
 </dialog>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=12"></script>
+<script type="module" src="./app.js?v=13"></script>
 </body>
 </html>

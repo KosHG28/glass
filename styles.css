@@ -309,8 +309,6 @@ input::placeholder { color: var(--muted); font-weight: 400; }
 }
 .share-description,.proposal-hint,.proposal-status,.optional { color: var(--muted); font-size: .76rem; font-weight: 400; }
 .share-description { display: block; margin-top: 2px; color: var(--card-muted, var(--muted)); }
-.queue-link { align-self: flex-start; margin-top: auto; padding-top: 10px; color: var(--card-muted, var(--muted)); font-size: .76rem; text-decoration: none; }
-.queue-link:hover { color: var(--text); text-decoration: underline; }
 .recent-search .quick-search-options { margin-top: 9px; }
 .proposal-form { display: grid; gap: 11px; margin-top: 14px; }
 .proposal-form label { display: grid; gap: 4px; font-size: .77rem; font-weight: 550; }
@@ -369,7 +367,6 @@ body:has(.proposal-dialog[open]) { overflow: hidden; }
 .proposal-dialog-head .clear { margin: 0; }
 .proposal-actions { display: flex; align-items: center; gap: 9px 13px; }
 .proposal-actions .proposal-hint { flex: 1; }
-.proposal-actions .queue-link { align-self: auto; margin: 0 0 0 auto; padding: 0; white-space: nowrap; }
 .proposal-actions .proposal-submit { flex: none; }
 @media (max-width: 520px) {
  .proposal-actions { flex-wrap: wrap; }
