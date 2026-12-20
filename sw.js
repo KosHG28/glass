@@ -2,7 +2,7 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'glass-catalog:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v2';
+const cacheName = cachePrefix + 'v3';
 const home = new URL('./', scope).href;
 const index = new URL('./index.html', scope).href;
 const assets = new Set([

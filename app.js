@@ -19,6 +19,8 @@ const byId = id => document.getElementById(id);
 const query = byId('query');
 const rootElement = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const searchLayout = byId('search-layout');
+const searchStage = query.closest('.search-stage');
 const motionToggle = byId('motion-toggle');
 const glowRing = document.querySelector('.glow-ring');
 const glowAnimation = glowRing.querySelector('animateTransform');
@@ -490,12 +492,32 @@ function displayMatch(model, animate) {
  const related = familyChoices(model);
  if (related.length > 1) showChoices(related, model, animate);
 }
+let layoutAnimation;
+function positionSearch(atStart) {
+ if (rootElement.classList.contains('at-start') === atStart) return;
+ if (demo || reducedMotion.matches || window.scrollY > 0 || !searchLayout?.animate) {
+  layoutAnimation?.cancel();
+  rootElement.classList.toggle('at-start', atStart);
+  return;
+ }
+ // Take the current on-screen position so reversing a transition starts where it left off.
+ const previousTop = searchStage.getBoundingClientRect().top;
+ layoutAnimation?.cancel();
+ rootElement.classList.toggle('at-start', atStart);
+ const offset = previousTop - searchStage.getBoundingClientRect().top;
+ if (Math.abs(offset) < 1) return;
+ layoutAnimation = searchLayout.animate(
+  [{transform: `translateY(${offset}px)`}, {transform: 'translateY(0)'}],
+  {duration: 380, easing: 'cubic-bezier(.28,.65,.26,1)'}
+ );
+}
+reducedMotion.addEventListener('change', () => layoutAnimation?.cancel());
 function update() {
  const animateSuggestions = searchControls.hidden;
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
  const key = normalize(query.value);
- rootElement.classList.toggle('at-start', !demo && !key);
+ positionSearch(!demo && !key);
  if (quickSearch) quickSearch.hidden = demo || Boolean(key);
  if (latestAdditions) latestAdditions.hidden = demo || Boolean(key) || !latestPairs.childElementCount;
  if (typoOptions) {
@@ -555,7 +577,7 @@ clear.addEventListener('click',() => {
  rememberModel(openedModel);
  query.value = '';
  update();
- query.focus();
+ query.focus({preventScroll: true});
  if (!reducedMotion.matches) {
   glowRing.animate(
    [{ filter: 'none' }, { filter: 'saturate(1.35) brightness(1.06)', offset: .35 }, { filter: 'none' }],
