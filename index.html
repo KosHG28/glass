@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="feedback-endpoint" content="https://glass-feedback.koshg28.workers.dev/feedback">
 <meta name="theme-color" content="#f7f7f5">
-<title>Подбор защитного стекла</title>
+<title data-i18n="Подбор защитного стекла">Подбор защитного стекла</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23171717%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%225%22%20width%3D%2216%22%20height%3D%2222%22%20rx%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M12%209.5h8M12%2018l7-7m-5%2011%206-6%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
@@ -200,16 +200,39 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
-<link rel="stylesheet" href="./styles.css?v=6">
+<script>
+try {
+ const root = document.documentElement;
+ if (localStorage.getItem('glass-catalog:theme') === 'dark') root.dataset.theme = 'dark';
+ if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
+} catch {}
+</script>
+<link rel="stylesheet" href="./styles.css?v=7">
 </head>
 <body>
 <div id="search-layout">
 <header class="mast">
  <div class="wrap brand">
-  <h1>Подбор защитного стекла</h1>
+  <h1 data-i18n="Подбор защитного стекла">Подбор защитного стекла</h1>
   <div class="header-controls">
+   <div class="preferences">
+    <button class="theme-switch" id="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Тёмная тема" data-i18n-label="Тёмная тема">
+     <span class="theme-knob" aria-hidden="true">
+      <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+       <circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/>
+      </svg>
+      <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+       <path d="M20.5 14A8.8 8.8 0 0 1 10 3.5 8.8 8.8 0 1 0 20.5 14Z"/>
+      </svg>
+     </span>
+    </button>
+    <div class="language-switch" role="group" aria-label="Язык интерфейса" data-i18n-label="Язык интерфейса">
+     <button type="button" data-language="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
+     <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+   </div>
    <p class="metric" id="database-count"></p>
-   <button id="motion-toggle" class="motion-toggle" type="button" hidden>Включить анимацию</button>
+   <button id="motion-toggle" class="motion-toggle" type="button" hidden data-i18n="Включить анимацию">Включить анимацию</button>
   </div>
  </div>
 </header>
@@ -248,11 +271,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
     <circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.6 15.6 4.2 4.2"></path>
    </svg>
-   <input id="query" type="search" aria-label="Поиск по модели или номеру устройства" placeholder="Поиск по модели или номеру" autocomplete="off" spellcheck="false" disabled>
-   <button id="clear" class="clear" type="button" hidden aria-label="Очистить поиск" title="Очистить поиск">×</button>
+   <input id="query" type="search" aria-label="Поиск по модели или номеру устройства" data-i18n-label="Поиск по модели или номеру устройства" placeholder="Поиск по модели или номеру" data-i18n-placeholder="Поиск по модели или номеру" autocomplete="off" spellcheck="false" disabled>
+   <button id="clear" class="clear" type="button" hidden aria-label="Очистить поиск" data-i18n-label="Очистить поиск" title="Очистить поиск" data-i18n-title="Очистить поиск">×</button>
   </div>
   <div class="controls" id="search-controls" hidden>
-   <div id="choice" role="group" aria-label="Версии устройства" hidden>
+   <div id="choice" role="group" aria-label="Версии устройства" data-i18n-label="Версии устройства" hidden>
     <span class="version-slider" id="version-slider" aria-hidden="true" hidden></span>
     <div class="candidates" id="choices"></div>
     <p class="choice-count" id="choice-count"></p>
@@ -260,7 +283,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
  </form>
  </div>
- <div class="quick-search" id="quick-search" role="group" aria-label="Быстрый поиск" hidden>
+ <div class="quick-search" id="quick-search" role="group" aria-label="Быстрый поиск" data-i18n-label="Быстрый поиск" hidden>
   <div class="quick-search-options">
    <button type="button">Samsung A22</button>
    <button type="button">Redmi Note 13</button>
@@ -269,25 +292,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button type="button">MacBook Air M3</button>
   </div>
  </div>
- <p id="load-status" class="load-status" role="status">Загружаем справочник…</p>
- <noscript><p class="notice">Для поиска разрешите JavaScript в браузере.</p></noscript>
+ <p id="load-status" class="load-status" role="status" data-i18n="Загружаем справочник…">Загружаем справочник…</p>
+ <noscript><p class="notice" data-i18n="Для поиска разрешите JavaScript в браузере.">Для поиска разрешите JavaScript в браузере.</p></noscript>
  <section class="panel" id="results" aria-labelledby="result-title" hidden>
   <div class="panel-head"><h2 id="result-title"></h2><span class="metric" id="result-count"></span></div>
-  <table aria-label="Совместимые защитные стёкла">
-   <thead><tr><th scope="col">От какой модели взять</th><th scope="col">Источники</th></tr></thead>
+  <table aria-label="Совместимые защитные стёкла" data-i18n-label="Совместимые защитные стёкла">
+   <thead><tr><th scope="col" data-i18n="От какой модели взять">От какой модели взять</th><th scope="col" data-i18n="Источники">Источники</th></tr></thead>
    <tbody id="rows"></tbody>
   </table>
   <footer class="result-footer" id="result-footer">
    <div class="result-feedback" id="result-feedback">
-     <button id="open-report" type="button" aria-controls="compatibility-report" aria-expanded="false">Нашли ошибку?</button>
+     <button id="open-report" type="button" aria-controls="compatibility-report" aria-expanded="false" data-i18n="Нашли ошибку?">Нашли ошибку?</button>
      <span aria-hidden="true">·</span>
-     <button id="open-proposal" type="button">Добавить совместимость <span aria-hidden="true">+</span></button>
+     <button id="open-proposal" type="button"><span data-i18n="Добавить совместимость">Добавить совместимость</span> <span aria-hidden="true">+</span></button>
    </div>
    <form id="compatibility-report" class="proposal-form" hidden>
-    <label>Какое стекло не подошло?
+    <label><span data-i18n="Какое стекло не подошло?">Какое стекло не подошло?</span>
      <select name="donor" required></select>
     </label>
-    <button class="proposal-submit" type="submit">Не подходит</button>
+    <button class="proposal-submit" type="submit" data-i18n="Не подходит">Не подходит</button>
     <p class="proposal-status" id="report-status" role="status"></p>
    </form>
   </footer>
@@ -299,57 +322,57 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      stroke-width="1.5" stroke-linecap="round" aria-hidden="true" hidden>
      <circle cx="10.5" cy="10.5" r="6.25"/><path d="m15 15 4 4m-10.5-8.5h4"/>
     </svg>
-    <h2 id="empty-title">Модель не найдена</h2>
+    <h2 id="empty-title" data-i18n="Модель не найдена">Модель не найдена</h2>
    </div>
   </div>
-  <p class="notice">Проверьте написание или введите более короткое название.</p>
+  <p class="notice" data-i18n="Проверьте написание или введите более короткое название.">Проверьте написание или введите более короткое название.</p>
  <div class="quick-search-options typo-options" id="search-typos" hidden></div>
  </section>
  <div class="start-actions" id="start-actions" hidden>
   <section class="start-card" aria-labelledby="share-title">
    <details class="share-compatibility">
     <summary>
-     <span id="share-title">Добавить совместимость</span>
-     <span class="share-description">Поделитесь результатом примерки с коллегами.</span>
+     <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
+     <span class="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
     </summary>
     <form id="compatibility-proposal" class="proposal-form">
-     <label>На какое устройство примерили
-      <input name="device" maxlength="100" placeholder="Например, Oukitel WP35" required>
+     <label><span data-i18n="На какое устройство примерили">На какое устройство примерили</span>
+      <input name="device" maxlength="100" placeholder="Например, Oukitel WP35" data-i18n-placeholder="Например, Oukitel WP35" required>
      </label>
-     <label>От какой модели стекло или код F
-      <input name="donor" maxlength="100" placeholder="Например, Samsung Galaxy M14 5G или F24" required>
+     <label><span data-i18n="От какой модели стекло или код F">От какой модели стекло или код F</span>
+      <input name="donor" maxlength="100" placeholder="Например, Samsung Galaxy M14 5G или F24" data-i18n-placeholder="Например, Samsung Galaxy M14 5G или F24" required>
      </label>
-     <label>Результат примерки
+     <label><span data-i18n="Результат примерки">Результат примерки</span>
       <select name="fit" required>
-       <option value="" selected disabled>Выберите результат</option>
-       <option>Подходит</option>
-       <option>Подходит с оговоркой</option>
-       <option>Не подходит</option>
+       <option value="" selected disabled data-i18n="Выберите результат">Выберите результат</option>
+       <option value="Подходит" data-i18n="Подходит">Подходит</option>
+       <option value="Подходит с оговоркой" data-i18n="Подходит с оговоркой">Подходит с оговоркой</option>
+       <option value="Не подходит" data-i18n="Не подходит">Не подходит</option>
       </select>
      </label>
-     <label><span>Комментарий <span class="optional">(по желанию)</span></span>
-      <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
+     <label><span><span data-i18n="Комментарий">Комментарий</span> <span class="optional" data-i18n="(по желанию)">(по желанию)</span></span>
+      <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана" data-i18n-placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
      </label>
-     <p class="proposal-hint">Предложение появится в публичной очереди на проверку.</p>
-     <button class="proposal-submit" type="submit">Отправить</button>
+     <p class="proposal-hint" data-i18n="Предложение появится в публичной очереди на проверку.">Предложение появится в публичной очереди на проверку.</p>
+     <button class="proposal-submit" type="submit" data-i18n="Отправить">Отправить</button>
      <p class="proposal-status" id="proposal-status" role="status"></p>
     </form>
    </details>
-   <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer">Открыть очередь ↗</a>
+   <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer" data-i18n="Открыть очередь ↗">Открыть очередь ↗</a>
   </section>
   <section class="start-card recent-search" id="recent-search" aria-labelledby="recent-title" hidden>
-   <h2 id="recent-title">Недавние поиски</h2>
+   <h2 id="recent-title" data-i18n="Недавние поиски">Недавние поиски</h2>
    <div class="quick-search-options" id="recent-options"></div>
   </section>
  </div>
  <section class="latest-additions" id="latest-additions" aria-labelledby="latest-title" hidden>
-  <h2 id="latest-title">Последние добавления</h2>
+  <h2 id="latest-title" data-i18n="Последние добавления">Последние добавления</h2>
   <ul id="latest-pairs"></ul>
  </section>
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 </div>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=6"></script>
+<script type="module" src="./app.js?v=7"></script>
 </body>
 </html>

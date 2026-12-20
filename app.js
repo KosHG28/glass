@@ -1,4 +1,4 @@
-'use strict';
+import {countLabel, localize, tr} from './preferences.js?v=7';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -6,8 +6,8 @@ try {
  if (!response.ok) throw new Error('HTTP ' + response.status);
  offlineData = await response.json();
 } catch (error) {
- loadStatus.textContent = 'Не удалось загрузить базу. Обновите страницу, чтобы повторить.';
- console.error('Ошибка загрузки справочника', error);
+ localize(loadStatus, 'Не удалось загрузить базу. Обновите страницу, чтобы повторить.');
+ console.error('Could not load the catalog', error);
  throw error;
 }
 // In demo mode only the two example devices can be searched. Results and links are sample data.
@@ -28,7 +28,7 @@ let glowStarted = false;
 function syncMotionToggle() {
  const override = rootElement.classList.contains('play-glow');
  motionToggle.hidden = !reducedMotion.matches;
- motionToggle.textContent = override ? 'Выключить анимацию' : 'Включить анимацию';
+ localize(motionToggle, override ? 'Выключить анимацию' : 'Включить анимацию');
  if (!glowAnimation) return;
  if (reducedMotion.matches && !override) {
   glowRing.pauseAnimations();
@@ -51,7 +51,7 @@ reducedMotion.addEventListener('change', () => {
 syncMotionToggle();
 const databaseCount = byId('database-count');
 if (demo) {
- databaseCount.textContent = 'Демо · Samsung A22';
+ localize(databaseCount, 'Демо · Samsung A22');
 } else {
  const pairs = new Set();
  for (const [name,,,replacements] of models) {
@@ -59,8 +59,8 @@ if (demo) {
    if (name !== other) pairs.add(JSON.stringify([name, other].sort()));
   }
  }
- databaseCount.textContent = countLabel(models.length, ['модель', 'модели', 'моделей'])
-  + ' · ' + countLabel(pairs.size, ['совместимость', 'совместимости', 'совместимостей']);
+ localize(databaseCount, () => countLabel(models.length, ['модель', 'модели', 'моделей'], ['model', 'models'])
+  + ' · ' + countLabel(pairs.size, ['совместимость', 'совместимости', 'совместимостей'], ['match', 'matches']));
 }
 const copyToast = byId('copy-toast');
 let toastTimer;
@@ -83,12 +83,12 @@ async function copyModelName(name) {
     previousFocus?.focus({preventScroll: true});
    }
   }
-  copyToast.textContent = 'Скопировано: ' + name;
+  localize(copyToast, 'Скопировано: {value}', name);
  } catch {
-  copyToast.textContent = 'Не удалось скопировать: ' + name;
+  localize(copyToast, 'Не удалось скопировать: {value}', name);
  }
  clearTimeout(toastTimer);
- toastTimer = setTimeout(() => { copyToast.textContent = ''; }, 2200);
+ toastTimer = setTimeout(() => { localize(copyToast, ''); }, 2200);
 }
 function supplierRow([code,,note]) {
  const row = document.createElement('tr');
@@ -100,7 +100,9 @@ function supplierRow([code,,note]) {
  badge.textContent = code;
  codeCell.append(badge);
  appendMatchNote(codeCell, note);
- row.append(codeCell, label('Таблица поставщика','supplier-origin'));
+ const origin = label('', 'supplier-origin');
+ localize(origin, 'Таблица поставщика');
+ row.append(codeCell, origin);
  return row;
 }
 function productLink(code,labelText) {
@@ -114,10 +116,10 @@ function productLink(code,labelText) {
  link.textContent = labelText + ' ↗';
  return link;
 }
-function detailsBlock(title) {
+function detailsBlock(title, value) {
  const details = document.createElement('details');
  const summary = document.createElement('summary');
- summary.textContent = title;
+ localize(summary, title, value);
  const body = document.createElement('div');
  body.className = 'source-expanded';
  details.append(summary,body);
@@ -144,7 +146,7 @@ function buildLinks(codes) {
  } else {
   groups.slice(0,2).forEach(([name,group])=>links.append(sourceGroup(name,group)));
   if (groups.length > 2) {
-   const [details,body] = detailsBlock('Ещё ' + (groups.length-2));
+   const [details,body] = detailsBlock('Ещё {value}', groups.length - 2);
    groups.slice(2).forEach(([name,group])=>body.append(sourceGroup(name,group)));
    links.append(details);
   }
@@ -216,18 +218,18 @@ async function sendFeedback(form, status, fields) {
  const button = form.querySelector('button[type="submit"]');
  if (button.disabled) return;
  if (!navigator.onLine || !feedbackEndpoint) {
-  status.textContent = navigator.onLine ? 'Автоматическая отправка пока не подключена.' : 'Для отправки подключитесь к интернету.';
+  localize(status, navigator.onLine ? 'Автоматическая отправка пока не подключена.' : 'Для отправки подключитесь к интернету.');
   return;
  }
  const key = JSON.stringify(fields);
  if (!feedbackRequests.has(key)) feedbackRequests.set(key, {id: crypto.randomUUID()});
  const request = feedbackRequests.get(key);
  if (request.sent) {
-  status.textContent = 'Уже отправлено в очередь.';
+  localize(status, 'Уже отправлено в очередь.');
   return;
  }
- const showStatus = text => {
-  if (form !== report || openedModel?.[0] === fields.device) status.textContent = text;
+ const showStatus = (text, value) => {
+  if (form !== report || openedModel?.[0] === fields.device) localize(status, text, value);
  };
  button.disabled = true;
  showStatus('Отправляем…');
@@ -247,7 +249,7 @@ async function sendFeedback(form, status, fields) {
   const {number} = await response.json();
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid issue number');
   request.sent = true;
-  showStatus('Отправлено в очередь · #' + number);
+  showStatus('Отправлено в очередь · #{value}', number);
  } catch {
   showStatus('Не удалось подтвердить отправку. Попробуйте ещё раз.');
  } finally {
@@ -262,7 +264,7 @@ proposal.addEventListener('submit', event => {
  const fit = fields.get('fit');
  const note = fields.get('note').trim();
  if (!device || !donor || !fit || normalize(device) === normalize(donor)) {
-  proposalStatus.textContent = 'Укажите две разные модели или модель и код стекла, затем выберите результат.';
+  localize(proposalStatus, 'Укажите две разные модели или модель и код стекла, затем выберите результат.');
   return;
  }
  void sendFeedback(proposal, proposalStatus, {device, donor, fit, note, type: 'proposal'});
@@ -341,7 +343,7 @@ function offerCorrections(key) {
   if (typoOptions.childElementCount === 3) break;
  }
  typoOptions.hidden = !typoOptions.childElementCount;
- if (!typoOptions.hidden) empty.querySelector('.notice').textContent = 'Возможно, вы имели в виду:';
+ if (!typoOptions.hidden) localize(empty.querySelector('.notice'), 'Возможно, вы имели в виду:');
 }
 function latestDeviceIcon(name) {
  const type = /^MacBook\b/i.test(name) ? 'laptop'
@@ -378,7 +380,7 @@ function renderLatestPairs() {
   const button = document.createElement('button');
   button.type = 'button';
   button.title = model[0] + ' → ' + other[0];
-  button.setAttribute('aria-label', model[0] + ', совместимо со стеклом от ' + other[0]);
+  localize(button, () => model[0] + '. ' + tr('Совместимо со стеклом от {value}', other[0]), undefined, 'aria-label');
   const pair = document.createElement('span');
   pair.className = 'latest-models';
   const device = document.createElement('span');
@@ -397,10 +399,6 @@ function renderLatestPairs() {
   latestPairs.append(item);
  }
 }
-function countLabel(value, words) {
- const last = value % 10, tens = value % 100;
- return value.toLocaleString('ru-RU') + ' ' + words[last === 1 && tens !== 11 ? 0 : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? 1 : 2];
-}
 function label(text, className = '') {
  const node = document.createElement('td');
  node.textContent = text;
@@ -411,7 +409,7 @@ function appendMatchNote(cell, text) {
  if (!text) return;
  const note = document.createElement('span');
  note.className = 'match-note';
- note.textContent = text;
+ localize(note, () => text.split(' · ').map(part => tr(part)).join(' · '));
  cell.append(' ', note);
 }
 function replacementCell(name, codes) {
@@ -421,10 +419,8 @@ function replacementCell(name, codes) {
  button.className = 'copy-model';
  button.textContent = name;
  const confirmations = new Set(codes.map(code => sources[code][0].replace(/ (?:UV|5D)$/, ''))).size;
- const copyLabel = 'Скопировать ' + name;
- const sourceLabel = confirmations >= 2 ? '. Подтверждено в нескольких источниках' : '';
- button.title = copyLabel + sourceLabel;
- button.setAttribute('aria-label', button.title);
+ localize(button, () => tr('Скопировать {value}', name)
+  + (confirmations >= 2 ? '. ' + tr('Подтверждено в нескольких источниках') : ''), undefined, 'title', 'aria-label');
  button.classList.toggle('has-confirmations', confirmations >= 2);
  button.addEventListener('click', () => void copyModelName(name));
  cell.append(button);
@@ -441,23 +437,25 @@ function displayModel(model) {
  results.hidden = total === 0;
  report.hidden = true;
  openReport.setAttribute('aria-expanded', 'false');
- reportStatus.textContent = '';
- reportDonor.replaceChildren(new Option('Выберите модель или код стекла', '', true, true));
- reportDonor.options[0].disabled = true;
+ localize(reportStatus, '');
+ const prompt = new Option('', '', true, true);
+ prompt.disabled = true;
+ localize(prompt, 'Выберите модель или код стекла');
+ reportDonor.replaceChildren(prompt);
  for (const donor of new Set([...supplier.map(([code]) => code), ...replacements.map(([phone]) => phone)])) {
   reportDonor.add(new Option(donor, donor));
  }
  empty.hidden = total !== 0;
  if (total === 0) {
   if (emptyIcon) emptyIcon.hidden = true;
-  byId('empty-title').textContent = name;
-  empty.querySelector('.notice').textContent = 'Подтверждённых замен от других моделей пока нет.';
+  localize(byId('empty-title'), name);
+  localize(empty.querySelector('.notice'), 'Подтверждённых замен от других моделей пока нет.');
   showStartActions(name);
  }
  byId('result-title').textContent = name;
- const count = countLabel(total, ['вариант', 'варианта', 'вариантов']);
- byId('result-count').textContent = count;
- statuses.textContent = name + '. ' + count;
+ const count = () => countLabel(total, ['вариант', 'варианта', 'вариантов'], ['option', 'options']);
+ localize(byId('result-count'), count);
+ localize(statuses, () => name + '. ' + count());
  const content = document.createDocumentFragment();
  supplier.forEach(entry => content.append(supplierRow(entry)));
  for (const [phone, kind, codes] of replacements) {
@@ -544,8 +542,7 @@ function showChoices(possible, selected = null, animate = false) {
   button.setAttribute('aria-pressed',String(current[index] === selected));
   button.classList.remove('active');
  });
- byId('choice-count').textContent = possible.length > current.length
-   ? 'Первые 18 из ' + possible.length : '';
+ localize(byId('choice-count'), possible.length > current.length ? 'Первые 18 из {value}' : '', possible.length);
  variants.hidden = searchControls.hidden = false;
  searchControls.classList.toggle('suggestions-enter', animate);
  alignVersionSlider();
@@ -617,7 +614,7 @@ function update() {
  choices.replaceChildren();
  results.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
- statuses.textContent = '';
+ localize(statuses, '');
  if (!key) return showStartActions('', true);
  const fullMatch = models.find(model => model[1] === key);
  if (fullMatch) return displayMatch(fullMatch, animateSuggestions);
@@ -641,16 +638,16 @@ function update() {
  if (!possible.length) {
   empty.hidden = false;
   if (emptyIcon) emptyIcon.hidden = false;
-  byId('empty-title').textContent = 'Модель не найдена';
-  empty.querySelector('.notice').textContent = 'Проверьте написание или введите более короткое название.';
+  localize(byId('empty-title'), 'Модель не найдена');
+  localize(empty.querySelector('.notice'), 'Проверьте написание или введите более короткое название.');
   offerCorrections(key);
-  statuses.textContent = 'Модель не найдена';
+  localize(statuses, 'Модель не найдена');
   showStartActions(query.value.trim().slice(0,100));
   return;
  }
  showChoices(possible, null, animateSuggestions);
- const count = countLabel(possible.length,['совпадение','совпадения','совпадений']);
- statuses.textContent = count + '. Уточните модель.';
+ localize(statuses, () => countLabel(possible.length, ['совпадение', 'совпадения', 'совпадений'], ['result', 'results'])
+  + '. ' + tr('Уточните модель.'));
 }
 query.addEventListener('input',update);
 query.addEventListener('change', () => rememberModel(openedModel));
@@ -717,6 +714,6 @@ document.documentElement.addEventListener('pointerleave', () => moveBackground(0
 
 if ('serviceWorker' in navigator) {
  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
-  console.warn('Офлайн-режим недоступен', error);
+  console.warn('Offline mode is unavailable', error);
  });
 }
