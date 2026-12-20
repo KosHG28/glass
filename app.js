@@ -312,7 +312,7 @@ function displayModel(model) {
  }
  resultNote.textContent = isMacBook
   ? 'Сверьте диагональ, поколение и артикул аксессуара. Перед закрытием крышки проверьте инструкцию производителя.'
-  : 'Перед наклейкой примерьте стекло с подложкой. Сверьте вырезы, края и рамку. Ссылки на карточки открываются при наличии интернета.';
+  : 'Перед наклейкой примерьте стекло с подложкой. Ссылки на карточки открываются при наличии интернета.';
  byId('result-title').textContent = name;
  const count = countLabel(total, ['вариант', 'варианта', 'вариантов']);
  byId('result-count').textContent = count;
@@ -324,15 +324,15 @@ function displayModel(model) {
   const cell = document.createElement('td');
   cell.append(buildLinks(codes));
   const modelCell = label(phone, 'model');
-  const kinds = kind.split(' / ');
+  const kinds = kind.split(' / ').filter(value => value !== 'Сверить вырезы');
   if (isMacBook) appendMatchNote(modelCell, kinds.join(' · '));
-  else if (kinds.includes('Сверить вырезы')) appendMatchNote(modelCell, 'Сверить вырезы');
   row.append(modelCell, cell);
   content.append(row);
  }
- [...content.children].slice(0,9).forEach((row,index) => {
+ const rowStep = Math.min(27, 540 / Math.max(1, total - 1));
+ [...content.children].forEach((row,index) => {
   row.classList.add('result-enter');
-  row.style.setProperty('--row-delay', `${index * 27}ms`);
+  row.style.setProperty('--row-delay', `${(index * rowStep).toFixed(2)}ms`);
  });
  byId('rows').replaceChildren(content);
 }
