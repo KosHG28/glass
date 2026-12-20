@@ -281,6 +281,43 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="panel-head"><h2 id="empty-title">Модель не найдена</h2></div>
   <p class="notice">Проверьте написание или введите более короткое название.</p>
  </section>
+ <div class="start-actions" id="start-actions" hidden>
+  <section class="start-card" aria-labelledby="share-title">
+   <details class="share-compatibility">
+    <summary>
+     <span id="share-title">Добавить совместимость</span>
+     <span class="share-description">Поделитесь результатом примерки с коллегами.</span>
+    </summary>
+    <form id="compatibility-proposal" class="proposal-form">
+     <label>На какое устройство примерили
+      <input name="device" maxlength="100" placeholder="Например, Oukitel WP35" required>
+     </label>
+     <label>От какой модели стекло или код F
+      <input name="donor" maxlength="100" placeholder="Например, Samsung Galaxy M14 5G или F24" required>
+     </label>
+     <label>Результат примерки
+      <select name="fit" required>
+       <option value="" selected disabled>Выберите результат</option>
+       <option>Подходит</option>
+       <option>Подходит с оговоркой</option>
+       <option>Не подходит</option>
+      </select>
+     </label>
+     <label><span>Комментарий <span class="optional">(по желанию)</span></span>
+      <textarea name="note" rows="2" maxlength="300" placeholder="Например, чёрная рамка перекрывает край экрана"></textarea>
+     </label>
+     <p class="proposal-hint">Запись будет публичной. Для отправки нужен аккаунт GitHub.</p>
+     <button class="proposal-submit" type="submit">Открыть черновик на GitHub</button>
+     <p class="proposal-status" id="proposal-status" role="status"></p>
+    </form>
+   </details>
+   <a class="queue-link" href="https://github.com/KosHG28/glass/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Совместимость%22" target="_blank" rel="noopener noreferrer">Открыть очередь ↗</a>
+  </section>
+  <section class="start-card recent-search" id="recent-search" aria-labelledby="recent-title" hidden>
+   <h2 id="recent-title">Недавние поиски</h2>
+   <div class="quick-search-options" id="recent-options"></div>
+  </section>
+ </div>
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 <script type="module" src="./app.js"></script>

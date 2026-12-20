@@ -124,6 +124,81 @@ function buildLinks(codes) {
 }
 const searchControls = byId('search-controls');
 const quickSearch = byId('quick-search');
+const startActions = byId('start-actions');
+const recentSearch = byId('recent-search');
+const recentOptions = byId('recent-options');
+const proposal = byId('compatibility-proposal');
+const proposalDevice = proposal?.elements.namedItem('device');
+const proposalStatus = byId('proposal-status');
+const recentKey = 'glass-catalog:recent-models';
+let recentIds = [];
+let suggestedDevice = '';
+let openedModel = null;
+try {
+ const saved = JSON.parse(localStorage.getItem(recentKey) || '[]');
+ if (Array.isArray(saved)) recentIds = saved.filter(id => typeof id === 'string').slice(0,5);
+} catch {
+ // Browsers that restrict storage can still show recent models during this visit.
+}
+function rememberModel(model) {
+ if (!model || demo) return;
+ const id = model[1];
+ recentIds = [id, ...recentIds.filter(value => value !== id)].slice(0,5);
+ try { localStorage.setItem(recentKey, JSON.stringify(recentIds)); } catch {}
+}
+function showStartActions(device = '', showRecent = false) {
+ if (!startActions || demo) return;
+ if (proposalDevice.value === '' || proposalDevice.value === suggestedDevice) {
+  proposalDevice.value = device;
+  suggestedDevice = device;
+ }
+ recentOptions.replaceChildren();
+ if (showRecent) {
+  for (const id of recentIds) {
+   const model = models.find(row => row[1] === id);
+   if (!model) continue;
+   const button = document.createElement('button');
+   button.type = 'button';
+   button.textContent = model[0];
+   button.addEventListener('click', () => {
+    query.value = model[0];
+    update();
+    rememberModel(openedModel);
+   });
+   recentOptions.append(button);
+  }
+ }
+ recentSearch.hidden = !recentOptions.childElementCount;
+ startActions.hidden = false;
+}
+proposal?.addEventListener('submit', event => {
+ event.preventDefault();
+ const fields = new FormData(proposal);
+ const device = fields.get('device').trim();
+ const donor = fields.get('donor').trim();
+ const fit = fields.get('fit');
+ const note = fields.get('note').trim();
+ if (!device || !donor || !fit || normalize(device) === normalize(donor)) {
+  proposalStatus.textContent = 'Укажите две разные модели или модель и код стекла, затем выберите результат.';
+  return;
+ }
+ if (!navigator.onLine) {
+  proposalStatus.textContent = 'Подключитесь к интернету, чтобы открыть черновик на GitHub.';
+  return;
+ }
+ const issue = new URL('https://github.com/KosHG28/glass/issues/new');
+ issue.search = new URLSearchParams({
+  title: `[Совместимость] ${device} ← ${donor}`,
+  body: [
+   `**На какое устройство:** ${device}`,
+   `**Модель или код стекла:** ${donor}`,
+   `**Результат примерки:** ${fit}`,
+   note && `**Комментарий:** ${note}`
+  ].filter(Boolean).join('\n\n')
+ }).toString();
+ window.open(issue.href, '_blank', 'noopener,noreferrer');
+ proposalStatus.textContent = 'В открывшейся вкладке GitHub нажмите Create issue, чтобы отправить предложение.';
+});
 const clear = byId('clear');
 const choices = byId('choices');
 const variants = byId('choice');
@@ -163,6 +238,7 @@ function appendMatchNote(cell, text) {
  cell.append(' ', note);
 }
 function displayModel(model) {
+ openedModel = model;
  const [name,id,,replacements] = model;
  const supplier = offlineData.supplier[id] || [];
  const total = replacements.length + supplier.length;
@@ -174,6 +250,7 @@ function displayModel(model) {
  if (total === 0) {
   byId('empty-title').textContent = name;
   empty.querySelector('.notice').textContent = 'Подтверждённых замен от других моделей пока нет.';
+  showStartActions(name);
  }
  resultNote.textContent = isMacBook
   ? 'Сверьте диагональ, поколение и артикул аксессуара. Перед закрытием крышки проверьте инструкцию производителя.'
@@ -220,6 +297,7 @@ function choose(model) {
  highlighted = -1;
  clear.disabled = false;
  displayModel(model);
+ rememberModel(model);
  if (available.length > 1) showChoices(available, model);
  else query.value = model[0];
 }
@@ -247,12 +325,14 @@ function update() {
  searchControls.hidden = true;
  const key = normalize(query.value);
  if (quickSearch) quickSearch.hidden = demo || Boolean(key);
+ if (startActions) startActions.hidden = true;
+ openedModel = null;
  current = [];
  highlighted = -1;
  choices.replaceChildren();
  results.hidden = resultNote.hidden = variants.hidden = empty.hidden = true;
  statuses.textContent = '';
- if (!key) return;
+ if (!key) return showStartActions('', true);
  const fullMatch = models.find(model => model[1] === key);
  if (fullMatch) return displayMatch(fullMatch);
  const exactAliases = [];
@@ -277,6 +357,7 @@ function update() {
   byId('empty-title').textContent = 'Модель не найдена';
   empty.querySelector('.notice').textContent = 'Проверьте написание или введите более короткое название.';
   statuses.textContent = 'Модель не найдена';
+  showStartActions(query.value.trim().slice(0,100));
   return;
  }
  showChoices(possible);
@@ -284,25 +365,30 @@ function update() {
  statuses.textContent = count + '. Уточните модель.';
 }
 query.addEventListener('input',update);
+query.addEventListener('change', () => rememberModel(openedModel));
 quickSearch?.addEventListener('click', event => {
  const button = event.target.closest('button');
  if (!button) return;
  query.value = button.textContent;
  if (event.detail === 0) query.focus({ preventScroll: true });
  update();
+ rememberModel(openedModel);
 });
 clear.addEventListener('click',() => {
+ rememberModel(openedModel);
  query.value = '';
  update();
  query.focus();
 });
-document.querySelector('form').addEventListener('submit', event => {
+query.form.addEventListener('submit', event => {
  event.preventDefault();
  if (highlighted >= 0) choose(current[highlighted]);
+ else rememberModel(openedModel);
 });
 query.addEventListener('keydown', event => {
  if (event.key === 'Escape') {
   event.preventDefault();
+  rememberModel(openedModel);
   query.value = '';
   update();
  }
