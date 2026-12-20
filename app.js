@@ -309,6 +309,31 @@ function offerCorrections(key) {
  typoOptions.hidden = !typoOptions.childElementCount;
  if (!typoOptions.hidden) empty.querySelector('.notice').textContent = 'Возможно, вы имели в виду:';
 }
+function latestDeviceIcon(name) {
+ const type = /^MacBook\b/i.test(name) ? 'laptop'
+  : /\b(?:iPad|Tab|Pad|MatePad|MediaPad|Tablet)\b/i.test(name) ? 'tablet' : 'phone';
+ const outlines = {
+  laptop: 'M5 17V6a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v11M3 17h18l-1 2H4l-1-2Z',
+  tablet: 'M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5Zm6 13h2',
+  phone: 'M7 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5Zm4 13h2'
+ };
+ const badge = document.createElement('span');
+ badge.className = 'device-icon';
+ badge.setAttribute('aria-hidden', 'true');
+ const ns = 'http://www.w3.org/2000/svg';
+ const icon = document.createElementNS(ns, 'svg');
+ icon.setAttribute('viewBox', '0 0 24 24');
+ icon.setAttribute('fill', 'none');
+ icon.setAttribute('stroke', 'currentColor');
+ icon.setAttribute('stroke-width', '1.5');
+ icon.setAttribute('stroke-linecap', 'round');
+ icon.setAttribute('stroke-linejoin', 'round');
+ const path = document.createElementNS(ns, 'path');
+ path.setAttribute('d', outlines[type]);
+ icon.append(path);
+ badge.append(icon);
+ return badge;
+}
 function renderLatestPairs() {
  if (!latestPairs || demo) return;
  for (const [id, otherId] of (offlineData.recentAdditions || []).slice(0,3)) {
@@ -317,10 +342,22 @@ function renderLatestPairs() {
   if (!model || !other || !model[3].some(edge => edge[0] === other[0])) continue;
   const item = document.createElement('li');
   const button = document.createElement('button');
+  button.type = 'button';
+  button.title = model[0] + ' → ' + other[0];
+  button.setAttribute('aria-label', model[0] + ', совместимо со стеклом от ' + other[0]);
+  const pair = document.createElement('span');
+  pair.className = 'latest-models';
+  const device = document.createElement('span');
+  device.className = 'latest-model';
+  device.textContent = model[0];
   const alternative = document.createElement('span');
-  button.textContent = model[0] + ' ';
-  alternative.textContent = '↔ ' + other[0];
-  button.append(alternative);
+  alternative.className = 'latest-replacement';
+  const arrow = document.createElement('span');
+  arrow.className = 'latest-arrow';
+  arrow.textContent = '→';
+  alternative.append(arrow, other[0]);
+  pair.append(device, alternative);
+  button.append(pair, latestDeviceIcon(model[0]));
   button.addEventListener('click', event => openSearch(model[0], event.detail === 0));
   item.append(button);
   latestPairs.append(item);
