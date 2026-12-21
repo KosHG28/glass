@@ -39,6 +39,7 @@ const english = {
  'Недавние поиски': 'Recent searches',
  'Последние добавления': 'Recently added',
  'База обновлена {value}': 'Catalog updated {value}',
+ 'Новогодний снег': 'Holiday snowfall',
  'Демо · Samsung A22': 'Demo · Samsung A22',
  'Скопировано: {value}': 'Copied: {value}',
  'Не удалось скопировать: {value}': 'Could not copy: {value}',

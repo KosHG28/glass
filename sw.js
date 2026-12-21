@@ -2,11 +2,11 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'glass-catalog:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v14';
+const cacheName = cachePrefix + 'v15';
 const home = new URL('./', scope).href;
 const index = new URL('./index.html', scope).href;
 const assets = new Set([
- 'styles.css?v=14', 'app.js?v=14', 'preferences.js?v=14', 'compatibility.json', 'manifest.webmanifest',
+ 'styles.css?v=15', 'app.js?v=15', 'preferences.js?v=15', 'snow.js?v=15', 'compatibility.json', 'manifest.webmanifest',
  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ].map(path => new URL(path, scope).href));
 

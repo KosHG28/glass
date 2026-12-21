@@ -1,4 +1,5 @@
-import {countLabel, localize, tr} from './preferences.js?v=14';
+import {countLabel, localize, tr} from './preferences.js?v=15';
+import './snow.js?v=15';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
