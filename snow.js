@@ -1,4 +1,4 @@
-import {showHolidayTree, drawHolidayTree} from './holiday-tree.js?v=17';
+import {showHolidayTree, drawHolidayTree} from './holiday-tree.js?v=18';
 
 const snowToggle = document.getElementById('snow-toggle');
 const snowCanvas = document.getElementById('snow-canvas');
@@ -6,16 +6,23 @@ const snowContext = snowCanvas.getContext('2d', {alpha: true});
 const snowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const snowPreference = 'glass-catalog:holiday-snow';
 const snowDepths = [0.50, 0.72, 0.94];
-const snowShapes = Array.from({length: 8}, (_, orientation) =>
- Array.from({length: 6}, (_, arm) => {
+const snowInterval = 1000 / 60;
+const snowShapes = Array.from({length: 8}, (_, orientation) => {
+ const path = [];
+ for (let arm = 0; arm < 6; arm++) {
   const angle = (arm + orientation / 8) * Math.PI / 3;
-  return [Math.cos(angle), Math.sin(angle)];
- })
-);
+  const x = Math.cos(angle);
+  const y = Math.sin(angle);
+  path.push(x, y, .82 * x - .25 * y, .82 * y + .25 * x, .49 * x, .49 * y,
+   .82 * x + .25 * y, .82 * y - .25 * x);
+ }
+ return path;
+});
 let snowEnabled = false;
 let snowFrame = 0;
 let seasonCheck;
 let lastSnowFrame = 0;
+let nextSnowPaint = 0;
 let snowWidth = 0;
 let snowHeight = 0;
 let snowCap = 0;
@@ -34,10 +41,11 @@ function isSnowSeason(date = new Date()) {
 function newSnowflake(startOnScreen) {
  const layer = Math.floor(Math.random() * snowDepths.length);
  const depth = snowDepths[layer];
+ const radius = 2.3 + (1.5 + Math.random() * 3.4) * depth;
  return {
   layer, x: Math.random() * snowWidth, y: startOnScreen ? Math.random() * snowHeight : -8 - Math.random() * 36,
-  radius: 2.3 + (1.5 + Math.random() * 3.4) * depth,
-  spokes: snowShapes[Math.floor(Math.random() * snowShapes.length)],
+  radius,
+  points: snowShapes[Math.floor(Math.random() * snowShapes.length)].map(point => point * radius),
   speed: 30 + 79 * depth + Math.random() * 58,
   side: 9 + Math.random() * 25,
   phase: Math.random() * Math.PI * 2
@@ -56,7 +64,8 @@ function sizeSnow() {
  const previous = snowDrifts;
  snowWidth = snowCanvas.clientWidth;
  snowHeight = snowCanvas.clientHeight;
- const density = Math.min(window.devicePixelRatio || 1, 2);
+ // Cap the pixel count of the full-screen layer on high-DPI and large displays.
+ const density = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(3600000 / (snowWidth * snowHeight)));
  snowCanvas.width = Math.round(snowWidth * density);
  snowCanvas.height = Math.round(snowHeight * density);
  snowContext.setTransform(density, 0, 0, density, 0, 0);
@@ -94,16 +103,14 @@ function drawSnow() {
  for (const [layer, opacity] of snowDepths.entries()) {
   snowContext.beginPath();
   for (const flake of snowflakes) {
-   if (flake.layer !== layer) continue;
-   const {x, y, radius} = flake;
-   for (const [dx, dy] of flake.spokes) {
-    const tipX = radius * dx;
-    const tipY = radius * dy;
+   if (flake.layer !== layer || flake.y < -flake.radius) continue;
+   const {x, y, points} = flake;
+   for (let i = 0; i < points.length; i += 8) {
     snowContext.moveTo(x, y);
-    snowContext.lineTo(x + tipX, y + tipY);
-    snowContext.moveTo(x + .82 * tipX - .25 * tipY, y + .82 * tipY + .25 * tipX);
-    snowContext.lineTo(x + .49 * tipX, y + .49 * tipY);
-    snowContext.lineTo(x + .82 * tipX + .25 * tipY, y + .82 * tipY - .25 * tipX);
+    snowContext.lineTo(x + points[i], y + points[i + 1]);
+    snowContext.moveTo(x + points[i + 2], y + points[i + 3]);
+    snowContext.lineTo(x + points[i + 4], y + points[i + 5]);
+    snowContext.lineTo(x + points[i + 6], y + points[i + 7]);
    }
   }
   snowContext.lineWidth = .85 + layer * .13;
@@ -132,6 +139,14 @@ function drawSnow() {
 }
 
 function animateSnow(timestamp) {
+ snowFrame = requestAnimationFrame(animateSnow);
+ // Sync to the display while keeping the full-screen effect under 60 draws per second.
+ if (timestamp + .75 < nextSnowPaint) {
+  drawHolidayTree(timestamp);
+  return;
+ }
+ nextSnowPaint = nextSnowPaint && timestamp < nextSnowPaint + snowInterval
+  ? nextSnowPaint + snowInterval : timestamp + snowInterval;
  const step = lastSnowFrame ? Math.min((timestamp - lastSnowFrame) / 1000, .04) : 0;
  lastSnowFrame = timestamp;
  const wind = 19 + 21 * Math.sin(timestamp / 2700);
@@ -147,7 +162,15 @@ function animateSnow(timestamp) {
  }
  drawSnow();
  drawHolidayTree(timestamp);
- snowFrame = requestAnimationFrame(animateSnow);
+}
+
+function syncSnowAnimation() {
+ cancelAnimationFrame(snowFrame);
+ lastSnowFrame = 0;
+ nextSnowPaint = 0;
+ if (!snowCanvas.hidden && !snowMotion.matches && !document.hidden) {
+  snowFrame = requestAnimationFrame(animateSnow);
+ }
 }
 
 function syncSnow() {
@@ -157,15 +180,13 @@ function syncSnow() {
  snowToggle.hidden = !available;
  snowToggle.setAttribute('aria-pressed', String(active));
  if (snowCanvas.hidden === !active) return;
- cancelAnimationFrame(snowFrame);
  snowCanvas.hidden = !active;
  showHolidayTree(active);
  if (active) {
-  lastSnowFrame = 0;
   snowDrifts = [];
   sizeSnow();
-  if (!snowMotion.matches) snowFrame = requestAnimationFrame(animateSnow);
  }
+ syncSnowAnimation();
 }
 
 if (snowContext) {
@@ -178,12 +199,10 @@ if (snowContext) {
  window.addEventListener('resize', sizeSnow);
  snowMotion.addEventListener('change', () => {
   if (snowCanvas.hidden) return;
-  cancelAnimationFrame(snowFrame);
   showHolidayTree(true);
-  lastSnowFrame = 0;
   snowDrifts = [];
   sizeSnow();
-  if (!snowMotion.matches) snowFrame = requestAnimationFrame(animateSnow);
+  syncSnowAnimation();
  });
  new MutationObserver(() => {
   if (snowCanvas.hidden) return;
@@ -202,6 +221,7 @@ if (snowContext) {
  }
  document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkSnowSeason();
+  syncSnowAnimation();
  });
  checkSnowSeason();
 }

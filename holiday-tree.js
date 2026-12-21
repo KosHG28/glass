@@ -7,10 +7,14 @@ const greetings = ['С Новым годом!', 'Happy New Year!', '¡Feliz Año
 const shuffleGlyphs = '·+✦×*';
 const treeWidth = 180;
 const treeHeight = 184;
+const dotSpacing = 3;
+const shadeWidth = Math.ceil(treeWidth / dotSpacing) - 1;
+const shadeHeight = Math.ceil((treeHeight - 2) / dotSpacing);
 const shadeCanvas = document.createElement('canvas');
-shadeCanvas.width = treeWidth;
-shadeCanvas.height = treeHeight;
+shadeCanvas.width = shadeWidth;
+shadeCanvas.height = shadeHeight;
 const shadeContext = shadeCanvas.getContext('2d', {willReadFrequently: true});
+shadeContext.setTransform(1 / dotSpacing, 0, 0, 1 / dotSpacing, -.5, -1 / 6);
 const shades = Array.from({length: 32}, (_, i) => `rgb(${i * 8 + 7} ${i * 8 + 7} ${i * 8 + 7})`);
 const vertices = [];
 const surfaces = [];
@@ -64,17 +68,25 @@ function drawShadedTree(elapsed) {
  const projected = vertices.map(project);
  const visible = [];
  for (const surface of surfaces) {
-  const [a, b, c, d] = surface.corners.map(index => projected[index]);
+  const [ia, ib, ic, id] = surface.corners;
+  const a = projected[ia];
+  const b = projected[ib];
+  const c = projected[ic];
+  const d = projected[id];
   // The winding switches on the far side of the tree.
   if ((b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) >= 0) continue;
   visible.push({surface, a, b, c, d, depth: (a.z + b.z + c.z + d.z) / 4});
  }
  visible.sort((a, b) => a.depth - b.depth);
 
- shadeContext.clearRect(0, 0, treeWidth, treeHeight);
+ shadeContext.save();
+ shadeContext.resetTransform();
+ shadeContext.clearRect(0, 0, shadeWidth, shadeHeight);
+ shadeContext.restore();
+ const lightAngle = .72 + .75 * Math.sin(phase);
  for (const {surface, a, b, c, d} of visible) {
   const {angle, folds, t, offset, trunk} = surface;
-  const lit = Math.sin(angle + .72 + .75 * Math.sin(phase));
+  const lit = Math.sin(angle + lightAngle);
   const ripple = Math.sin(angle * 4 + t * 6 + offset - phase);
   const shade = trunk ? 17 + 10 * lit : 17 + 8 * lit + 5 * folds + 9 * ripple;
   shadeContext.fillStyle = shades[Math.max(2, Math.min(31, Math.round(shade)))];
@@ -97,7 +109,7 @@ function drawShadedTree(elapsed) {
  shadeContext.closePath();
  shadeContext.fillStyle = shades[29];
  shadeContext.fill();
- return shadeContext.getImageData(0, 0, treeWidth, treeHeight).data;
+ return shadeContext.getImageData(0, 0, shadeWidth, shadeHeight).data;
 }
 
 export function showHolidayTree(visible) {
@@ -139,24 +151,28 @@ export function drawHolidayTree(timestamp, still = false) {
  const pixels = drawShadedTree(elapsed);
  treeContext.clearRect(0, 0, treeWidth, treeHeight);
  treeContext.lineCap = 'round';
- for (let pass = 0; pass < colors.length; pass++) {
-  treeContext.beginPath();
-  for (let y = 2; y < treeHeight; y += 3) {
-   for (let x = 3; x < treeWidth; x += 3) {
-    const pixel = (y * treeWidth + x) * 4;
-    if (pixels[pixel + 3] < 105) continue;
-    const brightness = pixels[pixel] * (pixels[pixel + 3] / 255);
-    if (brightness < 58 || Math.min(3, Math.floor((brightness - 58) / 49)) !== pass) continue;
-    if (pass === 0 && (x + y) % 2 === 0) continue;
-    const size = .19 + pass * .39;
-    treeContext.moveTo(x - size, y - size);
-    treeContext.lineTo(x + size, y + size);
-    treeContext.moveTo(x + size, y - size);
-    treeContext.lineTo(x - size, y + size);
-   }
+ const paths = colors.map(() => new Path2D());
+ for (let row = 0; row < shadeHeight; row++) {
+  const y = row * dotSpacing + 2;
+  for (let column = 0; column < shadeWidth; column++) {
+   const x = (column + 1) * dotSpacing;
+   const pixel = (row * shadeWidth + column) * 4;
+   if (pixels[pixel + 3] < 105) continue;
+   const brightness = pixels[pixel] * (pixels[pixel + 3] / 255);
+   if (brightness < 58) continue;
+   const pass = Math.min(3, Math.floor((brightness - 58) / 49));
+   if (pass === 0 && (x + y) % 2 === 0) continue;
+   const size = .19 + pass * .39;
+   const path = paths[pass];
+   path.moveTo(x - size, y - size);
+   path.lineTo(x + size, y + size);
+   path.moveTo(x + size, y - size);
+   path.lineTo(x - size, y + size);
   }
+ }
+ for (let pass = 0; pass < colors.length; pass++) {
   treeContext.strokeStyle = colors[pass];
   treeContext.lineWidth = pass === 3 ? 1 : .79;
-  treeContext.stroke();
+  treeContext.stroke(paths[pass]);
  }
 }
