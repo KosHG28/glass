@@ -5,24 +5,100 @@ const holidayGreeting = document.getElementById('holiday-greeting');
 const treeInSideGutter = window.matchMedia('(min-width: 1220px)');
 const greetings = ['С Новым годом!', 'Happy New Year!', '¡Feliz Año Nuevo!', 'Bonne année !', 'Frohes neues Jahr!'];
 const shuffleGlyphs = '·+✦×*';
-const treeTiers = [[26, 82, 43], [54, 117, 61], [83, 153, 82]];
-const treePoints = [];
+const treeWidth = 180;
+const treeHeight = 184;
+const shadeCanvas = document.createElement('canvas');
+shadeCanvas.width = treeWidth;
+shadeCanvas.height = treeHeight;
+const shadeContext = shadeCanvas.getContext('2d', {willReadFrequently: true});
+const shades = Array.from({length: 32}, (_, i) => `rgb(${i * 8 + 7} ${i * 8 + 7} ${i * 8 + 7})`);
+const vertices = [];
+const surfaces = [];
+const sectors = 48;
 let treeStartedAt;
 let treeDrawnAt = -Infinity;
 
-for (let y = 8; y <= 174; y += 4) {
- for (let x = 10; x <= 170; x += 4) {
-  const side = Math.abs(x - 90);
-  const star = y <= 25 && side <= 10 && (side < 3 || Math.abs(y - 16) < 3 || Math.abs(side - Math.abs(y - 16)) < 2);
-  const trunk = y >= 145 && side <= 9;
-  const branch = treeTiers.some(([top, bottom, width]) => {
-   const rim = bottom - 4 + 4 * Math.sin(x / 8 + top);
-   return y >= top && y <= rim && side <= (y - top) / (bottom - top) * width;
-  });
-  if (star || trunk || branch) treePoints.push({x, y, star});
+function addTier(top, height, radius, offset, trunk = false) {
+ const first = vertices.length;
+ const rings = trunk ? 1 : 7;
+ for (let ring = 0; ring <= rings; ring++) {
+  const t = ring / rings;
+  for (let sector = 0; sector < sectors; sector++) {
+   const angle = sector / sectors * Math.PI * 2;
+   const folds = .6 * Math.cos(angle * 5 + offset) + .4 * Math.sin(angle * 9 + offset);
+   const width = trunk ? radius : radius * (.025 + .975 * t ** 1.17) * (1 + folds * .13);
+   const y = top + t * height + (trunk ? 0 : t ** 1.8 * (folds * 6 - 4 * Math.cos(angle * 3 + offset)));
+   vertices.push({x: width * Math.cos(angle), y, z: width * Math.sin(angle)});
+   if (ring === 0) continue;
+   const lower = first + ring * sectors;
+   const next = lower + (sector + 1) % sectors;
+   const current = lower + sector;
+   surfaces.push({corners: [current - sectors, next - sectors, next, current], angle, folds, t, offset, trunk});
+  }
  }
 }
+
+addTier(43, 23, 8, 0, true);
+addTier(-17, 69, 65, 1.8);
+addTier(-43, 55, 51, 3.4);
+addTier(-65, 42, 37, .1);
 treeContext?.scale(2, 2);
+
+function drawShadedTree(elapsed) {
+ const phase = elapsed / 10000 * Math.PI * 2;
+ const yaw = -.23 + .66 * Math.sin(phase - .3);
+ const tilt = .16 + .10 * Math.cos(phase + .3);
+ const zoom = .98 - .10 * Math.cos(phase);
+ const sinYaw = Math.sin(yaw);
+ const cosYaw = Math.cos(yaw);
+ const sinTilt = Math.sin(tilt);
+ const cosTilt = Math.cos(tilt);
+ function project({x, y, z}) {
+  const across = x * cosYaw + z * sinYaw;
+  const depth = z * cosYaw - x * sinYaw;
+  const cameraZ = depth * cosTilt - y * sinTilt;
+  const scale = zoom * 245 / (245 - cameraZ);
+  return {x: 90 + across * scale, y: 94 + (y * cosTilt + depth * sinTilt) * scale, z: cameraZ};
+ }
+
+ const projected = vertices.map(project);
+ const visible = [];
+ for (const surface of surfaces) {
+  const [a, b, c, d] = surface.corners.map(index => projected[index]);
+  // The winding switches on the far side of the tree.
+  if ((b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) >= 0) continue;
+  visible.push({surface, a, b, c, d, depth: (a.z + b.z + c.z + d.z) / 4});
+ }
+ visible.sort((a, b) => a.depth - b.depth);
+
+ shadeContext.clearRect(0, 0, treeWidth, treeHeight);
+ for (const {surface, a, b, c, d} of visible) {
+  const {angle, folds, t, offset, trunk} = surface;
+  const lit = Math.sin(angle + .72 + .75 * Math.sin(phase));
+  const ripple = Math.sin(angle * 4 + t * 6 + offset - phase);
+  const shade = trunk ? 17 + 10 * lit : 17 + 8 * lit + 5 * folds + 9 * ripple;
+  shadeContext.fillStyle = shades[Math.max(2, Math.min(31, Math.round(shade)))];
+  shadeContext.beginPath();
+  shadeContext.moveTo(a.x, a.y);
+  shadeContext.lineTo(b.x, b.y);
+  shadeContext.lineTo(c.x, c.y);
+  shadeContext.lineTo(d.x, d.y);
+  shadeContext.closePath();
+  shadeContext.fill();
+ }
+
+ const star = project({x: 0, y: -73, z: 0});
+ shadeContext.beginPath();
+ for (let point = 0; point < 10; point++) {
+  const angle = point * Math.PI / 5 - Math.PI / 2;
+  const radius = (point % 2 === 0 ? 10 : 4.7) * zoom;
+  shadeContext.lineTo(star.x + radius * Math.cos(angle), star.y + radius * Math.sin(angle));
+ }
+ shadeContext.closePath();
+ shadeContext.fillStyle = shades[29];
+ shadeContext.fill();
+ return shadeContext.getImageData(0, 0, treeWidth, treeHeight).data;
+}
 
 export function showHolidayTree(visible) {
  holidayTree.hidden = !visible;
@@ -49,7 +125,7 @@ function greetingAt(elapsed) {
 export function drawHolidayTree(timestamp, still = false) {
  const root = document.documentElement;
  if (!treeContext || holidayTree.hidden || (!treeInSideGutter.matches && !root.classList.contains('at-start'))) return;
- if (!still && timestamp - treeDrawnAt < 40) return;
+ if (!still && timestamp - treeDrawnAt < 30) return;
  treeDrawnAt = timestamp;
  treeStartedAt ??= timestamp;
  const elapsed = still ? 0 : timestamp - treeStartedAt;
@@ -58,30 +134,29 @@ export function drawHolidayTree(timestamp, still = false) {
 
  const dark = root.dataset.theme === 'dark';
  const colors = dark
-  ? ['rgba(202,204,238,.36)', 'rgba(230,232,252,.69)', 'rgba(253,246,254,.89)', '#ffe5ae']
-  : ['rgba(87,104,143,.34)', 'rgba(75,90,128,.66)', 'rgba(64,76,108,.88)', '#98642f'];
- const phase = elapsed / 540;
- treeContext.clearRect(0, 0, 180, 184);
+  ? ['rgba(221,224,234,.36)', 'rgba(242,243,249,.63)', 'rgba(248,249,252,.87)', '#fcfcff']
+  : ['rgba(63,73,93,.33)', 'rgba(54,63,82,.57)', 'rgba(45,53,70,.79)', '#282f3e'];
+ const pixels = drawShadedTree(elapsed);
+ treeContext.clearRect(0, 0, treeWidth, treeHeight);
+ treeContext.lineCap = 'round';
  for (let pass = 0; pass < colors.length; pass++) {
   treeContext.beginPath();
-  for (const point of treePoints) {
-   const {x, y, star} = point;
-   const wave = Math.sin(y / 12 - phase + Math.sin(x / 27) * 1.2);
-   const grain = Math.sin(x * 1.7 + y * 1.1 + phase * .8);
-   const light = star ? 3 : (wave + grain * .46 > .42 ? 2 : wave < -.53 ? 0 : 1);
-   if (light !== pass) continue;
-   const bend = still ? 0 : 2.4 * Math.sin(y / 15 - phase) * (y / 184);
-   const px = x + bend;
-   const py = y + (still ? 0 : Math.sin(x / 20 + phase) * (star ? .25 : .72));
-   const size = pass === 0 ? .57 : pass === 1 ? .9 : 1.28;
-   treeContext.moveTo(px - size, py);
-   treeContext.lineTo(px + size, py);
-   treeContext.moveTo(px, py - size);
-   treeContext.lineTo(px, py + size);
+  for (let y = 2; y < treeHeight; y += 3) {
+   for (let x = 3; x < treeWidth; x += 3) {
+    const pixel = (y * treeWidth + x) * 4;
+    if (pixels[pixel + 3] < 105) continue;
+    const brightness = pixels[pixel] * (pixels[pixel + 3] / 255);
+    if (brightness < 58 || Math.min(3, Math.floor((brightness - 58) / 49)) !== pass) continue;
+    if (pass === 0 && (x + y) % 2 === 0) continue;
+    const size = .19 + pass * .39;
+    treeContext.moveTo(x - size, y - size);
+    treeContext.lineTo(x + size, y + size);
+    treeContext.moveTo(x + size, y - size);
+    treeContext.lineTo(x - size, y + size);
+   }
   }
   treeContext.strokeStyle = colors[pass];
-  treeContext.lineWidth = pass === 3 ? 1.13 : .85;
-  treeContext.lineCap = 'round';
+  treeContext.lineWidth = pass === 3 ? 1 : .79;
   treeContext.stroke();
  }
 }

@@ -1,4 +1,4 @@
-import {showHolidayTree, drawHolidayTree} from './holiday-tree.js?v=16';
+import {showHolidayTree, drawHolidayTree} from './holiday-tree.js?v=17';
 
 const snowToggle = document.getElementById('snow-toggle');
 const snowCanvas = document.getElementById('snow-canvas');
@@ -6,6 +6,12 @@ const snowContext = snowCanvas.getContext('2d', {alpha: true});
 const snowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const snowPreference = 'glass-catalog:holiday-snow';
 const snowDepths = [0.50, 0.72, 0.94];
+const snowShapes = Array.from({length: 8}, (_, orientation) =>
+ Array.from({length: 6}, (_, arm) => {
+  const angle = (arm + orientation / 8) * Math.PI / 3;
+  return [Math.cos(angle), Math.sin(angle)];
+ })
+);
 let snowEnabled = false;
 let snowFrame = 0;
 let seasonCheck;
@@ -30,7 +36,8 @@ function newSnowflake(startOnScreen) {
  const depth = snowDepths[layer];
  return {
   layer, x: Math.random() * snowWidth, y: startOnScreen ? Math.random() * snowHeight : -8 - Math.random() * 36,
-  radius: (.7 + Math.random() * 3.3) * depth,
+  radius: 2.3 + (1.5 + Math.random() * 3.4) * depth,
+  spokes: snowShapes[Math.floor(Math.random() * snowShapes.length)],
   speed: 30 + 79 * depth + Math.random() * 58,
   side: 9 + Math.random() * 25,
   phase: Math.random() * Math.PI * 2
@@ -74,7 +81,7 @@ function driftIndex(x) {
 
 function settleSnow(flake) {
  const bin = driftIndex(flake.x);
- const gain = .9 + flake.radius * .95;
+ const gain = .9 + (flake.radius - 2.3) * .68;
  for (let i = Math.max(0, bin - 1); i <= Math.min(bin + 1, snowDrifts.length - 1); i++) {
   snowDrifts[i] = Math.min(snowLimits[i], snowDrifts[i] + gain * (i === bin ? 1 : .35));
  }
@@ -83,20 +90,25 @@ function settleSnow(flake) {
 function drawSnow() {
  const dark = document.documentElement.dataset.theme === 'dark';
  snowContext.clearRect(0, 0, snowWidth, snowHeight);
+ snowContext.lineCap = 'round';
  for (const [layer, opacity] of snowDepths.entries()) {
   snowContext.beginPath();
   for (const flake of snowflakes) {
    if (flake.layer !== layer) continue;
-   snowContext.moveTo(flake.x + flake.radius, flake.y);
-   snowContext.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+   const {x, y, radius} = flake;
+   for (const [dx, dy] of flake.spokes) {
+    const tipX = radius * dx;
+    const tipY = radius * dy;
+    snowContext.moveTo(x, y);
+    snowContext.lineTo(x + tipX, y + tipY);
+    snowContext.moveTo(x + .82 * tipX - .25 * tipY, y + .82 * tipY + .25 * tipX);
+    snowContext.lineTo(x + .49 * tipX, y + .49 * tipY);
+    snowContext.lineTo(x + .82 * tipX + .25 * tipY, y + .82 * tipY - .25 * tipX);
+   }
   }
-  snowContext.fillStyle = `rgba(255,255,255,${opacity})`;
-  snowContext.fill();
-  if (!dark) {
-   snowContext.lineWidth = .65;
-   snowContext.strokeStyle = `rgba(95,124,165,${opacity * .43})`;
-   snowContext.stroke();
-  }
+  snowContext.lineWidth = .85 + layer * .13;
+  snowContext.strokeStyle = dark ? `rgba(245,248,255,${opacity})` : `rgba(69,89,116,${opacity * .83})`;
+  snowContext.stroke();
  }
 
  if (!snowDrifts.some(depth => depth > 0)) return;
