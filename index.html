@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=13">
+<link rel="stylesheet" href="./styles.css?v=14">
 </head>
 <body>
 <div class="preferences">
@@ -329,12 +329,10 @@ try {
  <div class="quick-search-options typo-options" id="search-typos" hidden></div>
  </section>
  <div class="start-actions" id="start-actions" hidden>
-  <section class="start-card" aria-labelledby="share-title">
-   <button id="open-start-proposal" class="share-compatibility" type="button" aria-haspopup="dialog" aria-controls="proposal-dialog">
+   <button id="open-start-proposal" class="start-card share-compatibility" type="button" aria-labelledby="share-title" aria-describedby="share-description" aria-haspopup="dialog" aria-controls="proposal-dialog">
     <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
-    <span class="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
+    <span class="share-description" id="share-description" data-i18n="Поделитесь результатом примерки с коллегами.">Поделитесь результатом примерки с коллегами.</span>
    </button>
-  </section>
   <section class="start-card recent-search" id="recent-search" aria-labelledby="recent-title" hidden>
    <h2 id="recent-title" data-i18n="Недавние поиски">Недавние поиски</h2>
    <div class="quick-search-options" id="recent-options"></div>
@@ -347,6 +345,10 @@ try {
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 </div>
+<footer class="site-footer wrap">
+ <time id="catalog-updated" hidden></time>
+ <a href="https://github.com/KosHG28/glass" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+</footer>
 <dialog class="proposal-dialog" id="proposal-dialog" aria-labelledby="proposal-title">
  <div class="proposal-dialog-body">
   <div class="proposal-dialog-head">
@@ -380,6 +382,6 @@ try {
  </div>
 </dialog>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=13"></script>
+<script type="module" src="./app.js?v=14"></script>
 </body>
 </html>

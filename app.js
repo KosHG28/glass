@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=13';
+import {countLabel, localize, tr} from './preferences.js?v=14';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -16,6 +16,18 @@ const demo = location.hash === '#demo';
 const models = demo ? exampleModels : offlineData.models;
 const sources = offlineData.sources;
 const byId = id => document.getElementById(id);
+const catalogUpdated = byId('catalog-updated');
+if (/^\d{4}-\d{2}-\d{2}$/.test(offlineData.updatedAt ?? '')) {
+ const updatedAt = new Date(offlineData.updatedAt);
+ if (Number.isFinite(updatedAt.getTime())) {
+  catalogUpdated.dateTime = offlineData.updatedAt;
+  localize(catalogUpdated, () => tr('База обновлена {value}', new Intl.DateTimeFormat(
+   document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU',
+   {timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric'}
+  ).format(updatedAt)));
+  catalogUpdated.hidden = false;
+ }
+}
 const query = byId('query');
 const rootElement = document.documentElement;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
