@@ -133,6 +133,44 @@ body::after {
   z-index: -1;
   pointer-events: none;
 }
+.holiday-tree {
+  width: min(174px, calc(100% - 28px));
+  margin: -32px auto 20px;
+  pointer-events: none;
+  text-align: center;
+}
+.holiday-tree canvas { display: block; width: 100%; height: auto; }
+.holiday-tree-caption {
+  display: grid;
+  place-items: center;
+  min-height: 2.8em;
+  margin-top: 6px;
+  color: var(--text);
+  font-size: clamp(.85rem, 1.1vw, 1.05rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.holiday-tree-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 1219px) {
+ :root:not(.at-start) .holiday-tree { display: none; }
+}
+@media (min-width: 1220px) {
+ .holiday-tree {
+   position: fixed;
+   top: clamp(166px, 30vh, 360px);
+   left: max(12px, calc((100vw - 1360px) / 4));
+   width: min(210px, calc((100vw - 940px) / 2 - 28px));
+   margin: 0;
+ }
+}
 @keyframes background-drift {
   from { transform: translate(-1%, -.8%) scale(1); }
   to { transform: translate(1.25%, 1.1%) scale(1.025); }

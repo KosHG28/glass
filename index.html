@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=15">
+<link rel="stylesheet" href="./styles.css?v=16">
 </head>
 <body>
 <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true" hidden></canvas>
@@ -346,6 +346,13 @@ try {
  <div id="status" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
 </main>
 </div>
+<div class="holiday-tree" id="holiday-tree" hidden>
+ <canvas id="holiday-tree-canvas" width="360" height="368" aria-hidden="true"></canvas>
+ <p class="holiday-tree-caption">
+  <span class="holiday-tree-accessible" data-i18n="С Новым годом!">С Новым годом!</span>
+  <span id="holiday-greeting" aria-hidden="true"></span>
+ </p>
+</div>
 <footer class="site-footer wrap">
  <time id="catalog-updated" hidden></time>
  <button class="snow-toggle" id="snow-toggle" type="button" aria-pressed="false" aria-label="Новогодний снег" title="Новогодний снег" data-i18n-label="Новогодний снег" data-i18n-title="Новогодний снег" hidden>
@@ -389,6 +396,6 @@ try {
  </div>
 </dialog>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=15"></script>
+<script type="module" src="./app.js?v=16"></script>
 </body>
 </html>

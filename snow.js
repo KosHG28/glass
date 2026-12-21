@@ -1,3 +1,5 @@
+import {showHolidayTree, drawHolidayTree} from './holiday-tree.js?v=16';
+
 const snowToggle = document.getElementById('snow-toggle');
 const snowCanvas = document.getElementById('snow-canvas');
 const snowContext = snowCanvas.getContext('2d', {alpha: true});
@@ -62,6 +64,7 @@ function sizeSnow() {
  if (snowMotion.matches) {
   snowDrifts = snowDrifts.map((_, i) => 6 + (5 + 6 * Math.sin(i / 4)) ** 2 * .18);
   drawSnow();
+  drawHolidayTree(0, true);
  }
 }
 
@@ -131,6 +134,7 @@ function animateSnow(timestamp) {
   snowflakes[i] = newSnowflake(false);
  }
  drawSnow();
+ drawHolidayTree(timestamp);
  snowFrame = requestAnimationFrame(animateSnow);
 }
 
@@ -143,6 +147,7 @@ function syncSnow() {
  if (snowCanvas.hidden === !active) return;
  cancelAnimationFrame(snowFrame);
  snowCanvas.hidden = !active;
+ showHolidayTree(active);
  if (active) {
   lastSnowFrame = 0;
   snowDrifts = [];
@@ -162,6 +167,7 @@ if (snowContext) {
  snowMotion.addEventListener('change', () => {
   if (snowCanvas.hidden) return;
   cancelAnimationFrame(snowFrame);
+  showHolidayTree(true);
   lastSnowFrame = 0;
   snowDrifts = [];
   sizeSnow();
@@ -170,8 +176,11 @@ if (snowContext) {
  new MutationObserver(() => {
   if (snowCanvas.hidden) return;
   prepareSnowColors();
-  if (snowMotion.matches) drawSnow();
- }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  if (snowMotion.matches) {
+   drawSnow();
+   drawHolidayTree(0, true);
+  }
+ }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'lang', 'class']});
  function checkSnowSeason() {
   syncSnow();
   clearTimeout(seasonCheck);
