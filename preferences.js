@@ -45,6 +45,7 @@ const english = {
  'Скопировано: {value}': 'Copied: {value}',
  'Не удалось скопировать: {value}': 'Could not copy: {value}',
  'Сообщено пользователем': 'User reported',
+ 'Через {value}': 'Via {value}',
  '4G/5G не указано': '4G/5G unspecified',
  'У поставщика под вопросом': 'Unconfirmed by supplier',
  'Защитное стекло': 'Screen protector',

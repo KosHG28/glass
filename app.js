@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=20';
+import {countLabel, localize, tr} from './preferences.js?v=21';
 import './snow.js?v=18';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
@@ -16,6 +16,15 @@ const exampleModels = offlineData.models.filter(model => /^samsunga22[45]g$/.tes
 const demo = location.hash === '#demo';
 const models = demo ? exampleModels : offlineData.models;
 const sources = offlineData.sources;
+function replacementsFor([name,id,,direct]) {
+ const equivalentId = offlineData.equivalentGlassModels?.[id];
+ const equivalent = equivalentId && models.find(model => model[1] === equivalentId);
+ if (!equivalent) return direct;
+ const seen = new Set([name, ...direct.map(([phone]) => phone)]);
+ return [...direct, ...equivalent[3]
+  .filter(([phone]) => !seen.has(phone))
+  .map(entry => [...entry, equivalent[0]])];
+}
 const byId = id => document.getElementById(id);
 const catalogUpdated = byId('catalog-updated');
 if (/^\d{4}-\d{2}-\d{2}$/.test(offlineData.updatedAt ?? '')) {
@@ -67,8 +76,9 @@ if (demo) {
  localize(databaseCount, 'Демо · Samsung A22');
 } else {
  const pairs = new Set();
- for (const [name,,,replacements] of models) {
-  for (const [other] of replacements) {
+ for (const model of models) {
+  const [name] = model;
+  for (const [other] of replacementsFor(model)) {
    if (name !== other) pairs.add(JSON.stringify([name, other].sort()));
   }
  }
@@ -477,16 +487,16 @@ function appendMatchNote(cell, text) {
  localize(note, () => text.split(' · ').map(part => tr(part)).join(' · '));
  cell.append(' ', note);
 }
-function replacementCell(name, codes) {
+function replacementCell(name, codes, via) {
  const cell = label('', 'model');
  const button = document.createElement('button');
  button.type = 'button';
  button.className = 'copy-model';
  button.textContent = name;
- const confirmations = new Set(codes.map(code => sources[code][0].replace(/ (?:UV|5D)$/, ''))).size;
+ const confirmed = !via && new Set(codes.map(code => sources[code][0].replace(/ (?:UV|5D)$/, ''))).size >= 2;
  localize(button, () => tr('Скопировать {value}', name)
-  + (confirmations >= 2 ? '. ' + tr('Подтверждено в нескольких источниках') : ''), undefined, 'title', 'aria-label');
- button.classList.toggle('has-confirmations', confirmations >= 2);
+  + (confirmed ? '. ' + tr('Подтверждено в нескольких источниках') : ''), undefined, 'title', 'aria-label');
+ button.classList.toggle('has-confirmations', confirmed);
  button.addEventListener('click', () => void copyModelName(name));
  cell.append(button);
  return cell;
@@ -494,7 +504,8 @@ function replacementCell(name, codes) {
 function displayModel(model) {
  startActions.hidden = true;
  openedModel = model;
- const [name,,,replacements] = model;
+ const [name] = model;
+ const replacements = replacementsFor(model);
  const total = replacements.length;
  const isMacBook = name.startsWith('MacBook');
  variants.hidden = true;
@@ -524,11 +535,18 @@ function displayModel(model) {
  localize(byId('result-count'), count);
  localize(statuses, () => name + '. ' + count());
  const content = document.createDocumentFragment();
- for (const [phone, kind, codes] of replacements) {
+ for (const [phone, kind, codes, via] of replacements) {
   const row = document.createElement('tr');
   const cell = document.createElement('td');
-  cell.append(buildLinks(codes));
-  const modelCell = replacementCell(phone, codes);
+  const links = buildLinks(codes);
+  if (via) {
+   const note = document.createElement('span');
+   note.className = 'source-text';
+   localize(note, 'Через {value}', via);
+   links.prepend(note);
+  }
+  cell.append(links);
+  const modelCell = replacementCell(phone, codes, via);
   const kinds = kind.split(' / ').filter(value => value !== 'Сверить вырезы');
   if (isMacBook) appendMatchNote(modelCell, kinds.join(' · '));
   row.append(modelCell, cell);
