@@ -699,7 +699,7 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: var(--text); }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   tr { padding: 10px 14px; border-top: 1px solid var(--row-rule); }
   td,td:first-child,td:last-child { padding: 0; border: 0; }
-  .supplier-origin,.links { margin-top: 4px; }
+  .links { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .glow-ring,.glow-halo { transition: none; }
@@ -725,23 +725,8 @@ tr:hover .links a,.links a:hover,.links a:focus-visible { color: var(--text); }
 .panel { margin-top: 21px; }
 .panel-head { padding-block: 14px; }
 th,td { padding-block: 6px; }
-.supplier-code { display: inline-block; font: 700 .88rem/1.35 var(--mono); color: var(--text);
- border: 1px solid var(--control-border); background: var(--surface); padding: 3px 8px; border-radius: 6px; }
-.supplier-row[data-tentative="true"] .supplier-code { border-style: dashed; }
-.supplier-origin { color: var(--muted); font-size: .75rem; }
-.supplier-fits { margin-top: 3px; }
-.supplier-fits > summary { cursor: pointer; width: fit-content; color: var(--text); }
-.supplier-fits > ul {
- list-style: none;
- margin: 4px 0 0;
- padding: 2px 6px 2px 10px;
- max-height: 8.5rem;
- overflow: auto;
- border-inline-start: 1px solid var(--control-border);
- line-height: 1.6;
-}
-.supplier-fits .match-note { white-space: normal; }
 .links { gap: 1px 9px; align-items: baseline; }
+.links .source-text { color: var(--link); font-size: .75rem; }
 .links details { min-width: 0; flex: 0 0 auto; font-size: .75rem; color: var(--muted); }
 .links summary { list-style: none; cursor: pointer; white-space: nowrap; }
 .links summary::-webkit-details-marker { display: none; }
@@ -758,6 +743,6 @@ th,td { padding-block: 6px; }
  .panel { margin-top: 14px; }
  .panel-head { padding-block: 11px; }
  tbody tr { padding-block: 8px; }
- .supplier-origin,.links { margin-top: 2px; }
+ .links { margin-top: 2px; }
 }
 .load-status { margin: 12px 4px 0; color: var(--muted); font-size: .85rem; }

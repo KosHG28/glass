@@ -1,4 +1,4 @@
-import {countLabel, localize, tr} from './preferences.js?v=16';
+import {countLabel, localize, tr} from './preferences.js?v=20';
 import './snow.js?v=18';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
@@ -16,13 +16,6 @@ const exampleModels = offlineData.models.filter(model => /^samsunga22[45]g$/.tes
 const demo = location.hash === '#demo';
 const models = demo ? exampleModels : offlineData.models;
 const sources = offlineData.sources;
-const supplierModels = new Map();
-for (const [name, id] of models) {
- for (const [code,,note] of offlineData.supplier[id] || []) {
-  if (!supplierModels.has(code)) supplierModels.set(code, []);
-  supplierModels.get(code).push({name, id, note});
- }
-}
 const byId = id => document.getElementById(id);
 const catalogUpdated = byId('catalog-updated');
 if (/^\d{4}-\d{2}-\d{2}$/.test(offlineData.updatedAt ?? '')) {
@@ -110,49 +103,14 @@ async function copyModelName(name) {
  clearTimeout(toastTimer);
  toastTimer = setTimeout(() => { localize(copyToast, ''); }, 2200);
 }
-function supplierRow([code,,note], modelId, expanded) {
- const row = document.createElement('tr');
- row.className = 'supplier-row';
- if (note) row.dataset.tentative = 'true';
- const codeCell = label('', 'model');
- const badge = document.createElement('strong');
- badge.className = 'supplier-code';
- badge.textContent = code;
- codeCell.append(badge);
- appendMatchNote(codeCell, note);
- const origin = label('', 'supplier-origin');
- const source = document.createElement('span');
- localize(source, 'Таблица поставщика');
- origin.append(source);
- const related = (supplierModels.get(code) || []).filter(model => model.id !== modelId);
- if (related.length) {
-  const details = document.createElement('details');
-  details.className = 'supplier-fits';
-  const summary = document.createElement('summary');
-  localize(summary, () => countLabel(related.length,
-   ['другая модель', 'другие модели', 'других моделей'], ['other model', 'other models']));
-  details.append(summary);
-  details.open = expanded;
-  const renderList = () => {
-   const list = document.createElement('ul');
-   if (related.length > 6) list.tabIndex = 0;
-   for (const model of related) {
-    const item = document.createElement('li');
-    item.textContent = model.name;
-    appendMatchNote(item, model.note);
-    list.append(item);
-   }
-   details.append(list);
-  };
-  if (expanded) renderList();
-  else details.addEventListener('toggle', renderList, {once: true});
-  origin.append(details);
- }
- row.append(codeCell, origin);
- return row;
-}
 function productLink(code,labelText) {
  const [supplier, description, url] = sources[code];
+ if (!url) {
+  const source = document.createElement('span');
+  source.className = 'source-text';
+  localize(source, labelText);
+  return source;
+ }
  const link = document.createElement('a');
  link.href = url;
  link.target = '_blank';
@@ -536,9 +494,8 @@ function replacementCell(name, codes) {
 function displayModel(model) {
  startActions.hidden = true;
  openedModel = model;
- const [name,id,,replacements] = model;
- const supplier = offlineData.supplier[id] || [];
- const total = replacements.length + supplier.length;
+ const [name,,,replacements] = model;
+ const total = replacements.length;
  const isMacBook = name.startsWith('MacBook');
  variants.hidden = true;
  searchControls.hidden = true;
@@ -552,7 +509,7 @@ function displayModel(model) {
  prompt.hidden = true;
  localize(prompt, 'Выберите модель или код стекла');
  reportDonor.replaceChildren(prompt);
- for (const donor of new Set([...supplier.map(([code]) => code), ...replacements.map(([phone]) => phone)])) {
+ for (const donor of new Set(replacements.map(([phone]) => phone))) {
   reportDonor.add(new Option(donor, donor));
  }
  empty.hidden = total !== 0;
@@ -567,7 +524,6 @@ function displayModel(model) {
  localize(byId('result-count'), count);
  localize(statuses, () => name + '. ' + count());
  const content = document.createDocumentFragment();
- supplier.forEach(entry => content.append(supplierRow(entry, id, total === 1)));
  for (const [phone, kind, codes] of replacements) {
   const row = document.createElement('tr');
   const cell = document.createElement('td');

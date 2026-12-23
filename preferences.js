@@ -44,7 +44,7 @@ const english = {
  'Демо · Samsung A22': 'Demo · Samsung A22',
  'Скопировано: {value}': 'Copied: {value}',
  'Не удалось скопировать: {value}': 'Could not copy: {value}',
- 'Таблица поставщика': 'Supplier catalog',
+ 'Сообщено пользователем': 'User reported',
  '4G/5G не указано': '4G/5G unspecified',
  'У поставщика под вопросом': 'Unconfirmed by supplier',
  'Защитное стекло': 'Screen protector',
