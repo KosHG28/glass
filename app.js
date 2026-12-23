@@ -16,6 +16,13 @@ const exampleModels = offlineData.models.filter(model => /^samsunga22[45]g$/.tes
 const demo = location.hash === '#demo';
 const models = demo ? exampleModels : offlineData.models;
 const sources = offlineData.sources;
+const supplierModels = new Map();
+for (const [name, id] of models) {
+ for (const [code,,note] of offlineData.supplier[id] || []) {
+  if (!supplierModels.has(code)) supplierModels.set(code, []);
+  supplierModels.get(code).push({name, id, note});
+ }
+}
 const byId = id => document.getElementById(id);
 const catalogUpdated = byId('catalog-updated');
 if (/^\d{4}-\d{2}-\d{2}$/.test(offlineData.updatedAt ?? '')) {
@@ -103,7 +110,7 @@ async function copyModelName(name) {
  clearTimeout(toastTimer);
  toastTimer = setTimeout(() => { localize(copyToast, ''); }, 2200);
 }
-function supplierRow([code,,note]) {
+function supplierRow([code,,note], modelId, expanded) {
  const row = document.createElement('tr');
  row.className = 'supplier-row';
  if (note) row.dataset.tentative = 'true';
@@ -114,7 +121,33 @@ function supplierRow([code,,note]) {
  codeCell.append(badge);
  appendMatchNote(codeCell, note);
  const origin = label('', 'supplier-origin');
- localize(origin, 'Таблица поставщика');
+ const source = document.createElement('span');
+ localize(source, 'Таблица поставщика');
+ origin.append(source);
+ const related = (supplierModels.get(code) || []).filter(model => model.id !== modelId);
+ if (related.length) {
+  const details = document.createElement('details');
+  details.className = 'supplier-fits';
+  const summary = document.createElement('summary');
+  localize(summary, () => countLabel(related.length,
+   ['другая модель', 'другие модели', 'других моделей'], ['other model', 'other models']));
+  details.append(summary);
+  details.open = expanded;
+  const renderList = () => {
+   const list = document.createElement('ul');
+   if (related.length > 6) list.tabIndex = 0;
+   for (const model of related) {
+    const item = document.createElement('li');
+    item.textContent = model.name;
+    appendMatchNote(item, model.note);
+    list.append(item);
+   }
+   details.append(list);
+  };
+  if (expanded) renderList();
+  else details.addEventListener('toggle', renderList, {once: true});
+  origin.append(details);
+ }
  row.append(codeCell, origin);
  return row;
 }
@@ -534,7 +567,7 @@ function displayModel(model) {
  localize(byId('result-count'), count);
  localize(statuses, () => name + '. ' + count());
  const content = document.createDocumentFragment();
- supplier.forEach(entry => content.append(supplierRow(entry)));
+ supplier.forEach(entry => content.append(supplierRow(entry, id, total === 1)));
  for (const [phone, kind, codes] of replacements) {
   const row = document.createElement('tr');
   const cell = document.createElement('td');
