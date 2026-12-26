@@ -16,9 +16,9 @@ const exampleModels = offlineData.models.filter(model => /^samsunga22[45]g$/.tes
 const demo = location.hash === '#demo';
 const models = demo ? exampleModels : offlineData.models;
 const sources = offlineData.sources;
+const modelsById = new Map(models.map(model => [model[1], model]));
 function replacementsFor([name,id,,direct]) {
- const equivalentId = offlineData.equivalentGlassModels?.[id];
- const equivalent = equivalentId && models.find(model => model[1] === equivalentId);
+ const equivalent = modelsById.get(offlineData.equivalentGlassModels?.[id]);
  if (!equivalent) return direct;
  const seen = new Set([name, ...direct.map(([phone]) => phone)]);
  return [...direct, ...equivalent[3]
@@ -231,7 +231,7 @@ function showStartActions(device = '', showRecent = false) {
  recentOptions.replaceChildren();
  if (showRecent) {
   for (const id of recentIds) {
-   const model = models.find(row => row[1] === id);
+   const model = modelsById.get(id);
    if (!model) continue;
    const button = document.createElement('button');
    button.type = 'button';
@@ -379,13 +379,17 @@ const rewrites = Object.entries({
 const similar = {'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','г':'g'};
 function normalize(input) {
  let key = input.toLowerCase().trim().replaceAll('″','').replaceAll('\"','').replace(/[\s().,\-/]/g, '');
- for (const [from,to] of rewrites) key = key.replaceAll(from,to);
- return key.replace(/[авекмнорстухг]/g, letter => similar[letter]).replaceAll('galaxy','')
+ if (/[а-яё]/.test(key)) {
+  for (const [from,to] of rewrites) key = key.replaceAll(from,to);
+  key = key.replace(/[авекмнорстухг]/g, letter => similar[letter]);
+ }
+ return key.replaceAll('galaxy','')
    .replaceAll('plus','+').replace(/^xiaomi(redmi|poco)/,'$1').replace(/^motorolamoto/,'motorola')
    .replace(/^xiaomimi/,'xiaomi');
 }
 const spellings = new Map();
 const canonicalNames = new Map();
+const familyKeys = new Map();
 for (const model of models) {
  const [name,id,aliases] = model;
  spellings.set(id, name);
@@ -393,6 +397,13 @@ for (const model of models) {
  const family = name.replace(/\s+[45]G(?:\s+(?:Global|EU|China|India))?$/i, '');
  const familyKey = normalize(family);
  if (aliases.includes(familyKey)) spellings.set(familyKey, family);
+ familyKeys.set(id, getModelFamily(model));
+}
+const spellingsByDigits = new Map();
+for (const entry of spellings) {
+ const digits = entry[0].replace(/\D/g, '');
+ if (!spellingsByDigits.has(digits)) spellingsByDigits.set(digits, []);
+ spellingsByDigits.get(digits).push(entry);
 }
 function oneTypo(first, second) {
  const [shorter, longer] = first.length <= second.length ? [first, second] : [second, first];
@@ -408,8 +419,8 @@ function oneTypo(first, second) {
 function offerCorrections(key) {
  if (!typoOptions || key.length < 5) return;
  const digits = key.replace(/\D/g, '');
- for (const [candidate, name] of spellings) {
-  if (candidate.replace(/\D/g, '') !== digits || !oneTypo(key, candidate)) continue;
+ for (const [candidate, name] of spellingsByDigits.get(digits) || []) {
+  if (!oneTypo(key, candidate)) continue;
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = name;
@@ -448,8 +459,8 @@ function latestDeviceIcon(name) {
 function renderLatestPairs() {
  if (!latestPairs || demo) return;
  for (const [id, otherId] of (offlineData.recentAdditions || []).slice(0,3)) {
-  const model = models.find(row => row[1] === id);
-  const other = models.find(row => row[1] === otherId);
+  const model = modelsById.get(id);
+  const other = modelsById.get(otherId);
   if (!model || !other || !model[3].some(edge => edge[0] === other[0])) continue;
   const item = document.createElement('li');
   const button = document.createElement('button');
@@ -655,7 +666,10 @@ function choose(model) {
  if (available.length > 1) showChoices(available, model);
  else query.value = model[0];
 }
-function modelFamily([name, id, aliases]) {
+function modelFamily(model) {
+ return familyKeys.get(model[1]);
+}
+function getModelFamily([name, id, aliases]) {
  if (/^(Apple iPad|MacBook)\b/.test(name)) return normalize(name.replace(/\s+\([^)]*\)$/, ''));
  const withoutSize = normalize(name.replace(/\s+\d+(?:\.\d+)?$/, ''));
  const familyId = aliases.includes(withoutSize) ? withoutSize : id;
@@ -694,11 +708,14 @@ function positionSearch(atStart) {
  );
 }
 reducedMotion.addEventListener('change', () => layoutAnimation?.cancel());
-function update() {
+let lastQueryKey;
+let lastMatchKey = '';
+let lastMatchPool = models;
+function update(key = normalize(query.value)) {
+ lastQueryKey = key;
  const animateSuggestions = searchControls.hidden;
  clear.hidden = query.value.length === 0;
  searchControls.hidden = true;
- const key = normalize(query.value);
  positionSearch(!demo && !key);
  if (quickSearch) quickSearch.hidden = demo || Boolean(key);
  if (latestAdditions) latestAdditions.hidden = demo || Boolean(key) || !latestPairs.childElementCount;
@@ -718,18 +735,21 @@ function update() {
  alignVersionSlider();
  localize(statuses, '');
  if (!key) return showStartActions('', true);
- const fullMatch = models.find(model => model[1] === key) || canonicalNames.get(key);
+ const fullMatch = modelsById.get(key) || canonicalNames.get(key);
  if (fullMatch) return displayMatch(fullMatch, animateSuggestions);
  const exactAliases = [];
  const partialAliases = [];
- for (const model of models) {
+ const candidates = key.startsWith(lastMatchKey) ? lastMatchPool : models;
+ for (const model of candidates) {
   const aliases = model[2];
   if (aliases.includes(key)) exactAliases.push(model);
   else if (aliases.some(alias => alias.includes(key))) partialAliases.push(model);
  }
+ lastMatchKey = key;
+ lastMatchPool = [...exactAliases, ...partialAliases];
  let possible = exactAliases.length && !/^\d/.test(key)
   ? exactAliases
-  : [...exactAliases, ...partialAliases];
+  : lastMatchPool;
  if (possible.length === 1) return displayMatch(possible[0], animateSuggestions);
  if (possible === exactAliases && exactAliases.length > 1) {
   const family = modelFamily(exactAliases[0]);
@@ -751,7 +771,14 @@ function update() {
  localize(statuses, () => countLabel(possible.length, ['совпадение', 'совпадения', 'совпадений'], ['result', 'results'])
   + '. ' + tr('Уточните модель.'));
 }
-query.addEventListener('input',update);
+function updateFromInput(event) {
+ if (event.isComposing) return;
+ const key = normalize(query.value);
+ if (key !== lastQueryKey) update(key);
+ else clear.hidden = query.value.length === 0;
+}
+query.addEventListener('input', updateFromInput);
+query.addEventListener('compositionend', updateFromInput);
 query.addEventListener('change', () => rememberModel(openedModel));
 quickSearch?.addEventListener('click', event => {
  const button = event.target.closest('button');
@@ -776,6 +803,7 @@ query.form.addEventListener('submit', event => {
  else rememberModel(openedModel);
 });
 query.addEventListener('keydown', event => {
+ if (event.isComposing) return;
  if (event.key === 'Escape') {
   event.preventDefault();
   rememberModel(openedModel);
