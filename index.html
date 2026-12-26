@@ -207,7 +207,7 @@ try {
  if (localStorage.getItem('glass-catalog:language') === 'en') root.lang = 'en';
 } catch {}
 </script>
-<link rel="stylesheet" href="./styles.css?v=20">
+<link rel="stylesheet" href="./styles.css?v=23">
 </head>
 <body>
 <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true" hidden></canvas>
@@ -232,7 +232,7 @@ try {
  <div class="wrap brand">
   <h1 data-i18n="Подбор защитного стекла">Подбор защитного стекла</h1>
   <div class="header-controls">
-   <p class="metric" id="database-count"></p>
+   <button class="metric" id="database-count" type="button"></button>
    <button id="motion-toggle" class="motion-toggle" type="button" hidden data-i18n="Включить анимацию">Включить анимацию</button>
   </div>
  </div>
@@ -283,6 +283,9 @@ try {
    </div>
   </div>
  </form>
+ <div class="glass-engraving" id="glass-engraving" hidden>
+  <span data-i18n="Собрано вручную">Собрано вручную</span>
+ </div>
  </div>
  <div class="quick-search" id="quick-search" role="group" aria-label="Быстрый поиск" data-i18n-label="Быстрый поиск" hidden>
   <div class="quick-search-options">
@@ -329,6 +332,12 @@ try {
   <p class="notice" data-i18n="Проверьте написание или введите более короткое название.">Проверьте написание или введите более короткое название.</p>
  <div class="quick-search-options typo-options" id="search-typos" hidden></div>
  </section>
+ <section class="penguin-scene" id="penguin-scene" aria-labelledby="penguin-caption" hidden>
+  <div class="penguin-ice" aria-hidden="true">
+   <div class="penguin-rider"><span class="penguin-body"><i></i></span><span class="penguin-parcel"></span></div>
+  </div>
+  <p id="penguin-caption" data-i18n="Пингвин везёт стёкла">Пингвин везёт стёкла</p>
+ </section>
  <div class="start-actions" id="start-actions" hidden>
    <button id="open-start-proposal" class="start-card share-compatibility" type="button" aria-labelledby="share-title" aria-describedby="share-description" aria-haspopup="dialog" aria-controls="proposal-dialog">
     <span id="share-title" data-i18n="Добавить совместимость">Добавить совместимость</span>
@@ -360,9 +369,15 @@ try {
    <path d="M12 2.5v19m-8.2-14.25 16.4 9.5m0-9.5-16.4 9.5M9 4.5l3 2 3-2m-6 15 3-2 3 2M4.6 10.7l3.2-.8.8-3.1m6.8 10.4.8-3.1 3.2-.8M4.6 13.3l3.2.8.8 3.1m6.8-10.4.8 3.1 3.2.8"/>
   </svg>
  </button>
+ <button class="snow-toggle" id="seasonal-egg-toggle" type="button" hidden><span aria-hidden="true"></span></button>
  <span class="footer-divider" aria-hidden="true">·</span>
  <a href="https://github.com/KosHG28/glass" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
 </footer>
+<div class="seasonal-scene" id="seasonal-scene" aria-hidden="true" hidden>
+ <div class="spring-chick"><span class="spring-shell">🥚</span><span class="spring-hatch">🐣</span></div>
+ <div class="seasonal-particles"></div>
+ <span class="leaf-pile">🍂</span>
+</div>
 <dialog class="proposal-dialog" id="proposal-dialog" aria-labelledby="proposal-title">
  <div class="proposal-dialog-body">
   <div class="proposal-dialog-head">
@@ -396,6 +411,6 @@ try {
  </div>
 </dialog>
 <div class="copy-toast" id="copy-toast" role="status" aria-atomic="true"></div>
-<script type="module" src="./app.js?v=22"></script>
+<script type="module" src="./app.js?v=23"></script>
 </body>
 </html>

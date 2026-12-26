@@ -255,7 +255,7 @@ main { padding-bottom: max(64px, calc(36px + env(safe-area-inset-bottom))); }
   font: 500 .67rem/1.5 var(--mono);
 }
 .site-footer time { letter-spacing: .06em; text-transform: uppercase; }
-.site-footer time[hidden] + .snow-toggle[hidden] + .footer-divider { display: none; }
+.site-footer time[hidden] + .snow-toggle[hidden] + .snow-toggle[hidden] + .footer-divider { display: none; }
 .site-footer a { color: inherit; text-decoration: none; }
 .site-footer a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .snow-toggle {
@@ -746,3 +746,184 @@ th,td { padding-block: 6px; }
  .links { margin-top: 2px; }
 }
 .load-status { margin: 12px 4px 0; color: var(--muted); font-size: .85rem; }
+
+#database-count {
+ background: transparent;
+ border: 0;
+ padding: 0;
+ text-align: inherit;
+}
+#seasonal-egg-toggle { font-size: 15px; }
+.glass-engraving {
+ position: absolute;
+ z-index: 3;
+ inset: 0;
+ display: grid;
+ align-items: end;
+ justify-items: center;
+ overflow: hidden;
+ border-radius: 20px;
+ pointer-events: none;
+}
+.glass-engraving::before {
+ content: '';
+ position: absolute;
+ inset: 0;
+ background: linear-gradient(110deg, transparent 35%, rgba(166, 169, 209, .38) 50%, transparent 65%);
+ transform: translateX(-100%);
+ animation: engraving-glint 1.15s ease-out both;
+}
+.glass-engraving > span {
+ position: relative;
+ margin-block-end: 4px;
+ padding-inline: 5px;
+ color: var(--text);
+ background: var(--surface);
+ font: 500 .6rem/1.3 var(--mono);
+ letter-spacing: .13em;
+ text-transform: uppercase;
+}
+@keyframes engraving-glint { to { transform: translateX(100%); } }
+
+.seasonal-scene {
+ position: fixed;
+ z-index: 2;
+ inset: 0;
+ overflow: hidden;
+ pointer-events: none;
+}
+.spring-chick,.leaf-pile { position: absolute; inset-block-end: 30px; inset-inline-end: clamp(24px, 8vw, 100px); }
+.spring-chick { display: none; font-size: clamp(42px, 7vw, 66px); line-height: 1.15; }
+.spring-shell,.spring-hatch { grid-area: 1 / 1; }
+.spring-shell { animation: hatch-shell .64s ease-out forwards; }
+.spring-hatch { animation: hatch-chick .62s .5s ease-out both; }
+.seasonal-scene[data-effect="spring"] .spring-chick { display: grid; }
+@keyframes hatch-shell {
+ 20%,60% { transform: rotate(-10deg); }
+ 40%,80% { transform: rotate(12deg); }
+ to { opacity: 0; transform: translateY(8px) scale(.8); }
+}
+@keyframes hatch-chick {
+ from { opacity: 0; transform: translateY(12px) scale(.75); }
+ 55% { opacity: 1; transform: translateY(-9px); }
+ to { transform: translateY(0); }
+}
+.seasonal-particles > span { position: absolute; left: var(--particle-x); }
+.seasonal-scene[data-effect="summer"] .seasonal-particles > span {
+ top: var(--particle-y);
+ width: 4px;
+ height: 4px;
+ border-radius: 50%;
+ background: #ffe6a4;
+ box-shadow: 0 0 9px 3px #ffd28480;
+ animation: firefly-drift var(--particle-time) ease-in-out var(--particle-delay) infinite alternate both;
+}
+@keyframes firefly-drift {
+ from { opacity: .14; transform: translate(-12px, 8px); }
+ 60% { opacity: .78; }
+ to { opacity: .25; transform: translate(22px, -20px); }
+}
+.seasonal-scene[data-effect="autumn"] .seasonal-particles > span {
+ top: -30px;
+ font-size: 18px;
+ animation: falling-leaf 3.1s linear var(--particle-delay) both;
+}
+@keyframes falling-leaf {
+ 0% { opacity: 0; transform: translate(-22vw, 0) rotate(-35deg); }
+ 15%,78% { opacity: .85; }
+ to { opacity: 0; transform: translate(var(--particle-travel), calc(100vh - 24px)) rotate(350deg); }
+}
+.leaf-pile { display: none; font-size: 38px; }
+.seasonal-scene[data-effect="autumn"] .leaf-pile {
+ display: block;
+ animation: leaf-pile-arrive .55s 2.85s both;
+}
+@keyframes leaf-pile-arrive { from { opacity: 0; transform: translateY(10px); } }
+.seasonal-scene.is-paused * { animation-play-state: paused !important; }
+
+.penguin-scene { margin: 26px auto 10px; text-align: center; color: var(--muted); font-size: .82rem; }
+.penguin-ice {
+ position: relative;
+ width: min(100%, 400px);
+ height: 118px;
+ margin-inline: auto;
+ overflow: hidden;
+}
+.penguin-ice::after {
+ content: '';
+ position: absolute;
+ inset: auto 0 16px;
+ height: 15px;
+ border-radius: 50%;
+ background: color-mix(in srgb, #a4cde8 24%, transparent);
+}
+.penguin-rider {
+ position: absolute;
+ z-index: 1;
+ left: 50%;
+ bottom: 23px;
+ display: flex;
+ align-items: end;
+ transform: translateX(-50%);
+ animation: penguin-slide 2.7s cubic-bezier(.15,.55,.3,1) both;
+}
+@keyframes penguin-slide {
+ from { transform: translateX(-210px) rotate(12deg); }
+ 67% { transform: translateX(0) rotate(-6deg); }
+ to { transform: translateX(-50%); }
+}
+.penguin-body {
+ position: relative;
+ width: 48px;
+ height: 65px;
+ border-radius: 52% 52% 45% 45%;
+ background: radial-gradient(circle at 34px 15px, #fff 1.3px, transparent 2px), #303342;
+ box-shadow: inset 0 0 0 1px #ffffff38;
+}
+.penguin-body::before {
+ content: '';
+ position: absolute;
+ inset: 21px 5px 4px 12px;
+ border-radius: 48% 52% 46% 52%;
+ background: #f7f6f1;
+}
+.penguin-body::after {
+ content: '';
+ position: absolute;
+ inset: 17px -5px auto auto;
+ width: 14px;
+ height: 8px;
+ border-radius: 30% 74% 70% 25%;
+ background: #e5a165;
+}
+.penguin-body i {
+ position: absolute;
+ inset: 28px 1px auto 7px;
+ height: 7px;
+ border-radius: 5px;
+ background: #ca657c;
+ transform: rotate(-8deg);
+}
+.penguin-body i::after {
+ content: '';
+ position: absolute;
+ inset: 2px auto auto 4px;
+ width: 7px;
+ height: 20px;
+ border-radius: 4px;
+ background: inherit;
+ transform: rotate(28deg);
+}
+.penguin-parcel {
+ width: 26px;
+ height: 19px;
+ border-radius: 4px;
+ border: 1px solid #a87b56;
+ background: linear-gradient(90deg, #d5ab7d 39%, #eed6aa 39% 60%, #d5ab7d 60%);
+ transform: rotate(8deg) translateX(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+ .glass-engraving::before,.seasonal-scene *,.penguin-rider { animation: none !important; }
+ .spring-shell,.seasonal-scene[data-effect="autumn"] .seasonal-particles { display: none; }
+ .seasonal-scene[data-effect="summer"] .seasonal-particles > span { opacity: .55; }
+}

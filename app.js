@@ -1,5 +1,6 @@
-import {countLabel, localize, tr} from './preferences.js?v=21';
+import {countLabel, localize, tr} from './preferences.js?v=23';
 import './snow.js?v=18';
+import {createEasterEggs} from './easter-eggs.js?v=23';
 const loadStatus = document.getElementById('load-status');
 let offlineData;
 try {
@@ -72,6 +73,7 @@ reducedMotion.addEventListener('change', () => {
 });
 syncMotionToggle();
 const databaseCount = byId('database-count');
+const showPenguin = createEasterEggs(databaseCount, reducedMotion, demo);
 if (demo) {
  localize(databaseCount, 'Демо · Samsung A22');
 } else {
@@ -734,6 +736,10 @@ function update(key = normalize(query.value)) {
  results.hidden = variants.hidden = empty.hidden = true;
  alignVersionSlider();
  localize(statuses, '');
+ if (showPenguin(query.value)) {
+  localize(statuses, 'Пингвин везёт стёкла');
+  return;
+ }
  if (!key) return showStartActions('', true);
  const fullMatch = modelsById.get(key) || canonicalNames.get(key);
  if (fullMatch) return displayMatch(fullMatch, animateSuggestions);
